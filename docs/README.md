@@ -10,6 +10,7 @@ The [main README](../README.md) describes the current v0.13.0 compiler. Start wi
 - [Type system](04-type-system.md)
 - [Variables and constants](05-variables-constants.md)
 - [Classes and objects](06-classes-objects.md)
+- [Structs](07-structs.md)
 - [Functions](10-functions.md)
 - [Threading and concurrency](11-threading.md)
 - [Native integration](12-native-integration.md)
