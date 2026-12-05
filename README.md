@@ -4,24 +4,23 @@ AmLang is a statically typed, object-oriented language that compiles to C and th
 
 [![GitHub Release](https://img.shields.io/github/v/release/anderskjeldsen/am-lang-compiler)](https://github.com/anderskjeldsen/am-lang-compiler/releases)
 
-This repository contains public documentation, examples, installation tools, and compiler releases. This README describes **v0.16.0**. Start with the [release notes](release-notes/RELEASE_NOTES_v0.16.0.md) and [upgrade steps](#upgrading-to-v0160) if you already use AmLang.
+This repository contains public documentation, examples, installation tools, and compiler releases. This README describes **v0.17.0**. Start with the [release notes](release-notes/RELEASE_NOTES_v0.17.0.md) and [upgrade steps](#upgrading-to-v0170) if you already use AmLang.
 
-## What's new in v0.16.0
+## What's new in v0.17.0
 
-v0.16.0 is mostly about correctness: more than a hundred fixes, many of them code that compiled without a word and did the wrong thing.
+v0.17.0 settles how structs and lambdas behave, and turns several silent wrong results into compile errors.
 
-- **Array literals hold any expression, and nest:** `[a, f(x), Color.red]`, `[[1, 2], [3, 4]]`, `[new Circle(1), new Rect(2, 3)]`.
-- **Labeled loops:** `break@outer` and `continue@outer` leave or continue an outer loop, releasing objects and running `finally` on the way.
-- **Nullable enums:** `Color?` is null, not the member whose value is 0.
-- **`when` over an enum needs no `else`** when every member has a branch; a missing member is a compile error that names it.
-- **Lambdas:** typed parameters (`(x: Int) => x * 2`), one parameter without parentheses (`n => n > 1`), expression bodies, and an inferred type for a lambda in an untyped local.
-- **Integer division is checked in tests:** under `amlc test` a division by zero throws `ArithmeticException` with file and line. Release builds don't check; `checkedDivision` on a build target chooses either way.
-- **`String.compareTo`**, path style conversion in `Am.IO.File`, `TaskScheduler.runAsync`, and a warning for a signed and an unsigned integer in one operator.
-- **Breaking:** out of memory shuts the program down instead of throwing; `<` and `>` on strings, hex literal suffixes and `"a" + i` are compile errors; type arguments must match; build output is per build target in `builds/<targetId>/`.
+- **Struct locals and parameters share:** `var b = a` makes `b` the same struct as `a`, and a function can change the caller's struct through its parameter. A struct literal `{ ... }` makes a new one; fields, array elements, statics, `return` and lambda captures still copy. See [Structs](docs/07-structs.md).
+- **Const and captured structs can't be changed:** a field store or a call of a method that changes `this` on a `const` struct, an `each` item or a lambda's captured struct is a compile error. Which methods change `this` is inferred.
+- **A captured variable is const inside a lambda:** writing to it used to change only the lambda's copy and was lost; it is now a compile error.
+- **Nullable structs:** `Point?` holds null or a boxed copy, with `!!`, `??` and `?.`.
+- **Bare members in lambdas:** `() => count` means `this.count`, as a bare call already did.
+- **C operator precedence:** `&&` binds tighter than `||`, and `&`, `^`, `|` and `??` have levels of their own.
+- **Breaking:** the struct and lambda rules above; a nullable value in a string template, and an operator on a nullable safe-chain result, are compile errors; the `ref` parameter modifier is removed; returning null through a non-null return type throws.
 
-See the [release notes](release-notes/RELEASE_NOTES_v0.16.0.md) for the breaking changes in full, and the [changelog](CHANGELOG.md) for every fix.
+See the [release notes](release-notes/RELEASE_NOTES_v0.17.0.md) for the breaking changes with before-and-after code, and the [changelog](CHANGELOG.md) for every fix.
 
-**Upgrade `am-lang-core` to 0.16.0 at the same time.**
+**Upgrade `am-lang-core` to 0.17.0 at the same time.**
 
 ## Installation
 
@@ -48,16 +47,16 @@ Download from [GitHub Releases](https://github.com/anderskjeldsen/am-lang-compil
 
 | Compiler host | Archive | Launcher/executable |
 |---|---|---|
-| Linux x64 | `amlc-linux-x64-0.16.0.tar.gz` | `amlc-linux` |
-| macOS ARM64 | `amlc-macos-arm64-0.16.0.tar.gz` | `amlc-mac-arm64` |
-| Windows x64 | `amlc-windows-x64-0.16.0.zip` | `amlc-windows.exe` |
-| Any supported Java 21+ host | `amlc-jar-0.16.0.tar.gz` or `.zip` | `amlc.sh`, `amlc.bat`, or `java -jar amlc-0.16.0.jar` |
+| Linux x64 | `amlc-linux-x64-0.17.0.tar.gz` | `amlc-linux` |
+| macOS ARM64 | `amlc-macos-arm64-0.17.0.tar.gz` | `amlc-mac-arm64` |
+| Windows x64 | `amlc-windows-x64-0.17.0.zip` | `amlc-windows.exe` |
+| Any supported Java 21+ host | `amlc-jar-0.17.0.tar.gz` or `.zip` | `amlc.sh`, `amlc.bat`, or `java -jar amlc-0.17.0.jar` |
 
 For example, on Linux x64:
 
 ```bash
-curl -fLO https://github.com/anderskjeldsen/am-lang-compiler/releases/download/v0.16.0/amlc-linux-x64-0.16.0.tar.gz
-tar -xzf amlc-linux-x64-0.16.0.tar.gz
+curl -fLO https://github.com/anderskjeldsen/am-lang-compiler/releases/download/v0.17.0/amlc-linux-x64-0.17.0.tar.gz
+tar -xzf amlc-linux-x64-0.17.0.tar.gz
 chmod +x amlc-linux
 ./amlc-linux --version
 ```
@@ -142,7 +141,7 @@ namespace Examples {
 
 Bare types such as `String` are non-null. Use `String?` or `Int?` when a value may be null. Nullable-to-non-null conversions can insert runtime checks; use `?.` and `??` to handle null explicitly.
 
-Struct equality compares fields recursively. Struct copy/reference behavior depends on the operation; do not assume every assignment and argument has the same semantics as an object reference.
+Struct equality compares fields recursively. Struct locals and parameters share on assignment, so a function can change the caller's struct; fields, array elements, statics, return values and lambda captures get copies, and a `const` or captured struct can't be changed. See [Structs](docs/07-structs.md).
 
 Threading and suspend support come from the compiler and `am-lang-core` runtime. **Since v0.14.0, threads share nothing:** static properties live per isolate, `Thread.send`/`receive` deep-copy their messages, and each isolate carries the bump arena that [allocation scopes](docs/14-allocation-scopes.md) draw from. Use `shared static` for state that must be one copy across threads, and `#reflect` for [reflection](docs/13-reflection.md); `-reflection` still reflects everything.
 
@@ -286,25 +285,25 @@ Target availability depends on your package configuration, C toolchain, and nati
 
 ## Performance
 
-The [benchmark example](examples/performance_test/ReadMe.md) compares array and non-array point-processing workloads across several languages. Its recorded timings are historical measurements for that workload and machine, not a v0.16.0 benchmark or a general performance ranking.
+The [benchmark example](examples/performance_test/ReadMe.md) compares array and non-array point-processing workloads across several languages. Its recorded timings are historical measurements for that workload and machine, not a v0.17.0 benchmark or a general performance ranking.
 
 v0.14.0 focused on allocation cost — arenas, property-slot seeding and borrowed slot reads — on top of v0.13.0's work on generated-code size, exception-call overhead and incremental rebuilds. Measure your application with its intended C compiler, optimization flags, and target hardware.
 
-## Upgrading to v0.16.0
+## Upgrading to v0.17.0
 
-1. **Upgrade `am-lang-core` to 0.16.0.**
-2. **Fix the new compile errors:** drop hex literal suffixes (use `as` where nothing gives the type), replace `<`/`>` on strings with `compareTo`, add `.toString()` or a template where a non-String is added to a String, put a `try`/`catch` in a `toString`, `hash` or `equals` override that can throw, and convert arrays and generics whose type arguments differ.
-3. **Remove `catch` blocks for `OutOfMemoryException`;** out of memory now shuts the program down.
-4. **Update scripts that read build output:** `builds/<targetId>/bin/app` instead of `builds/bin/<platform>/app`, and `test-builds/<targetId>/`.
-5. **Check code that relied on old behaviour:** a `Long + Int` that was cut to an Int, `?.x == null` that was false, a null `Bool?` that counted as false, and Byte arithmetic on ARM or PowerPC.
-6. **Make sure `git` is on `PATH`** for git dependencies, and run your tests: `amlc test` now checks integer division.
+1. **Upgrade `am-lang-core` to 0.17.0.**
+2. **Review struct code:** a function that changes a struct parameter now changes the caller's struct, and `var b = a` shares `a`. Copy with a literal where you need an independent struct: `var c: Point = { x: a.x, y: a.y }`.
+3. **Fix the new compile errors:** move state a lambda changes into an object (captured variables are const); copy a const, captured or `each`-item struct before changing it; remove `ref` from parameters; add `?? default` or `!!` to nullable string-template parts and to safe-chain operands of `<`, `+` and other operators; declare the common type of an if/when value whose branches are different classes.
+4. **Check operator grouping:** `a && b || c` is now `(a && b) || c`, and `&`, `|`, `^` and `??` no longer take the rest of the expression. Add parentheses where the old grouping was intended.
+5. **Declare nullable return types** where a function returns null through a non-null type; that now throws `NullAssignmentError`.
+6. **Rebuild and run your tests.**
 
-Upgrading from v0.14.0 or earlier? Work through the [v0.15.0 upgrade steps](release-notes/RELEASE_NOTES_v0.15.0.md) first — `to` in a `for` loop now includes its end, and `amlc` exits 1 on failure. From v0.13.0 or earlier, the [v0.14.0 upgrade steps](release-notes/RELEASE_NOTES_v0.14.0.md) first; from v0.12.0 or earlier, the [v0.13.0 upgrade steps](release-notes/RELEASE_NOTES_v0.13.0.md) before that — legacy object nullability is rejected, test output moved to `test-builds/`, and the borrowed-parameter convention from v0.12.0 applies to native functions that retain object arguments. See the [v0.16.0 release notes](release-notes/RELEASE_NOTES_v0.16.0.md) for details and known limitations.
+Upgrading from v0.15.0 or earlier? Work through the [v0.16.0 upgrade steps](release-notes/RELEASE_NOTES_v0.16.0.md) first: out of memory is fatal, several sloppy forms are compile errors, and build output is per build target. From v0.14.0 or earlier, the [v0.15.0 upgrade steps](release-notes/RELEASE_NOTES_v0.15.0.md) before that — `to` in a `for` loop now includes its end, and `amlc` exits 1 on failure. From v0.13.0 or earlier, the [v0.14.0 upgrade steps](release-notes/RELEASE_NOTES_v0.14.0.md) first; from v0.12.0 or earlier, the [v0.13.0 upgrade steps](release-notes/RELEASE_NOTES_v0.13.0.md) before that — legacy object nullability is rejected, test output moved to `test-builds/`, and the borrowed-parameter convention from v0.12.0 applies to native functions that retain object arguments. See the [v0.17.0 release notes](release-notes/RELEASE_NOTES_v0.17.0.md) for details and known limitations.
 
 ## Documentation and examples
 
 - [Documentation index](docs/README.md), [getting started](docs/18-getting-started.md), and [compiler usage](docs/16-compiler-usage.md)
 - [Hello world](examples/hello-world/), [loop syntax](examples/loop-keyword-demo/), [file browser](examples/file-browser/), and [unit tests](examples/unit-testing/)
-- [v0.16.0 release notes](release-notes/RELEASE_NOTES_v0.16.0.md), [v0.15.0 release notes](release-notes/RELEASE_NOTES_v0.15.0.md), [v0.14.0 release notes](release-notes/RELEASE_NOTES_v0.14.0.md), [v0.13.0 release notes](release-notes/RELEASE_NOTES_v0.13.0.md), and [release history](CHANGELOG.md)
+- [v0.17.0 release notes](release-notes/RELEASE_NOTES_v0.17.0.md), [v0.16.0 release notes](release-notes/RELEASE_NOTES_v0.16.0.md), [v0.15.0 release notes](release-notes/RELEASE_NOTES_v0.15.0.md), [v0.14.0 release notes](release-notes/RELEASE_NOTES_v0.14.0.md), [v0.13.0 release notes](release-notes/RELEASE_NOTES_v0.13.0.md), and [release history](CHANGELOG.md)
 
 Libraries include [am-lang-core](https://github.com/anderskjeldsen/am-lang-core), [am-json](https://github.com/anderskjeldsen/am-json), [am-net](https://github.com/anderskjeldsen/am-net), [am-ssl](https://github.com/anderskjeldsen/am-ssl), [am-ui](https://github.com/anderskjeldsen/am-ui), and [am-imaging](https://github.com/anderskjeldsen/am-imaging). Check each library's platform support and compiler compatibility when adding it to a project.
