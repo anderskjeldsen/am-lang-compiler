@@ -71,6 +71,23 @@ fun processData(
 }
 ```
 
+### Struct Parameters
+
+A struct parameter is the caller's struct, not a copy (since 0.17.0, #886): a store
+into it, `++`/`--` and a method call on it change the caller's struct. Assigning the
+whole parameter (`p = q`) in the function's own block points it at q and leaves the
+caller's alone; in an inner block (an `if`, a loop) p gets its own copy of q. An argument
+read from a field, static or array element (`move(o.pt)`), and a const or captured
+struct, are passed as a copy.
+
+```amlang
+fun move(p: Point) { p.x = 5 }
+var a: Point = { x: 1, y: 2 }
+move(a)            // a.x is 5
+```
+
+See [Structs](07-structs.md#sharing-and-copying).
+
 ### Variable Parameters
 
 In class parameters, you can use `var` to automatically create fields:
@@ -633,6 +650,64 @@ A lambda belongs to the class it is written in: its body sees that file's import
 can use the enclosing function's locals and parameters (also from a lambda inside a
 lambda), and compiler errors in it point at that file. This holds when the lambda is
 passed to a function of another class, such as `list.filter((w) => ...)`.
+
+### What a lambda can see
+
+A lambda reads the locals and parameters around it (it captures them),
+and, in an instance method, init block or field initializer, the members of the
+object it is written in, bare or with `this.`. A bare member means `this.member`
+through the captured `this`, which keeps the object alive as long as the lambda;
+a bare call means `this.method()`; a bare static, of the class or a base class,
+means `Owner.name`. A local or parameter of the same name wins over the member.
+
+A lambda that uses a member, bare or with `this.`, captures the object. Stored in a
+field of that same object (`var g = () => count + 1`, `stored = () => count`) it
+makes a reference cycle, and the object is not freed while the field holds it.
+
+```amlang
+class Counter {
+    var count: Int = 0
+    var tag: String = "c"
+    fun adder(): () => Int {
+        return () => {
+            count += 1                  // this.count
+            return count
+        }
+    }
+    fun label(): () => String { return () => "${tag}-${count}" }
+}
+```
+
+A lambda captures locals and parameters **by value**: it gets a copy of each when it
+is made, and may run later, after the function has returned. A captured variable is
+therefore const inside the lambda, and writing to it is a compile error (since 0.17.0,
+#882; before, the write changed only the lambda's copy and was lost):
+
+```amlang
+var n = 0
+var inc = () => {
+    n = n + 1       // Cannot assign to captured variable 'n': a lambda captures variables by value
+    return n
+}
+```
+
+The same holds for `+=` and the other compound assignments, `++` and `--`, a
+parameter of the enclosing function, a local of an enclosing lambda (from a lambda
+inside it), and a field of a captured struct (`p.x = 1`: the struct is part of the
+copy). Still allowed: the lambda's own parameters and locals (copy a capture into one
+to change it: `var m = n  m++`), members of the object, bare or with `this.`
+(`count += 1` above), and a property of a captured object (`box.n = 1`, or
+`list.add(x)`), which is written through the reference. To keep a count across calls,
+put it in an object: a field of the class, or a small holder class.
+
+A captured struct is a copy taken when the lambda is made, and it is const too:
+a call of a method that changes it (`p.inc()`) is an error, and so is a write to
+the `this` of a lambda made in a struct method (`() => { x = x + 5 }`). Passing a
+captured struct to a function passes a copy. See [Structs](07-structs.md#lambdas).
+
+In a static function there is no `this`: a bare instance member in its lambda is
+"Instance property 'count' can't be used in a lambda in a static function" (since
+0.17.0; before, any bare member in a lambda was "`count` is not defined here").
 
 ## Function Examples
 

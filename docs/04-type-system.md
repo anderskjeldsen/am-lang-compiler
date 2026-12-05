@@ -102,6 +102,59 @@ node?.kid?.n!!          // throws when either is null
 node?.kid?.n ?? -1      // -1 when either is null
 ```
 
+Relational, arithmetic, bitwise and shift operators (`<`, `>`, `<=`, `>=`,
+`+`, `-`, `*`, `/`, `%`, `&`, `|`, `^`, `<<`, `>>`) on such a result, on
+either side, are a compile error: with a null link there is no number to
+compute with. Give a default with `??`, or check for null first:
+
+```amlang
+node?.kid?.n < 5           // error: Operator '<' on a nullable value (node?.kid?.n is Int?)
+(node?.kid?.n ?? 0) < 5    // OK
+```
+
+The same holds for a String `+` (and `+=`) with a safe chain whose result is a
+String, on either side: there is no String to join when a link is null:
+
+```amlang
+"name: " + node?.kid?.name            // error: Operator '+' on a nullable value (node?.kid?.name is String?)
+"name: " + (node?.kid?.name ?? "")    // OK
+```
+
+### Nullable values in string templates
+
+A string-template part can't be a nullable value (since 0.17.0, #798): a
+`String?`, an `Int?` or other nullable primitive, a nullable enum, object,
+interface or `T?`, or a safe chain's result, in either the `$x` or the `${...}`
+form. Say what a null should print with `??`, or assert it isn't null with `!!`
+(which throws `NullAssertionError` on null):
+
+```amlang
+var name: String? = null
+var n: Int? = null
+"name: $name"                       // error: Nullable value in a string template (name is String?): use '??' to give a default, or '!!'
+"name: ${name ?? ""}"               // name: 
+"n: ${n ?? 0}"                      // n: 0
+"kid: ${node?.kid?.name ?? "-"}"    // kid: - when node, node.kid or its name is null
+"name: ${name!!}"                   // throws NullAssertionError
+```
+
+The compiler doesn't narrow a local after a null check, so a part guarded by
+`if (name != null)` still needs `!!` or `??`. `Any` is not a nullable type
+here: `"${a}"` with `a: Any` is accepted and throws on null at run time.
+
+In generic code the rule applies per instantiation, with the instantiation's
+types: a generic class or function nobody instantiates is not checked, a `T?`
+part is an error in every instantiation, and a plain `T` part is an error in
+an instantiation whose `T` is nullable. The message names the instantiation:
+
+```amlang
+class Box<T> {
+    fun show(x: T): String { return "${x}" }
+}
+new Box<Int>()        // fine
+new Box<String?>()    // error: Nullable value in a string template (x is String? in Box<String?>): ...
+```
+
 ### Nullable values in operators
 
 A nullable primitive can be the operand of an arithmetic, bitwise or

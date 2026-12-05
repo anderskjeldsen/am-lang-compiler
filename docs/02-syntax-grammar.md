@@ -67,6 +67,13 @@ var person = new Person("Bob", 25)
 var intro = "Hi, I'm ${person.name} and I'm ${person.age} years old!"
 ```
 
+A part can't be a nullable value (`String?`, `Int?`, a safe chain's result, ...):
+that is a compile error. Give a default with `??` or assert with `!!`:
+```amlang
+var nick: String? = null
+var hello = "Hi ${nick ?? "there"}"   // Hi there
+```
+
 **Concatenation with `+`:**
 `+` joins two Strings and nothing else. There is no implicit conversion to String, so
 `"a" + i` (and `i + "a"`) with an Int, Bool, enum, object or nullable value is a compile
@@ -239,7 +246,7 @@ Comparing or combining a signed and an unsigned integer (`Int` with `UInt`, anyt
 
 ### Precedence
 
-From tightest to loosest:
+From tightest to loosest, the same in v1 and v2 (C's order, with `??` at Kotlin's elvis level; since 0.17.0):
 
 | Operators | Groups |
 |---|---|
@@ -247,16 +254,20 @@ From tightest to loosest:
 | `*` `/` `%` | left: `a - b - c` is `(a - b) - c` |
 | `+` `-` | left |
 | `<<` `>>` | left |
+| `??` | **right**: `a ?? b ?? c` is `a ?? (b ?? c)` |
 | `<` `<=` `>` `>=` | left |
 | `==` `!=` | left |
-| `&&` `\|\|` | to the right (below) |
+| `&` | left |
+| `^` (also written `^^`) | left |
+| `\|` | left |
+| `&&` | left |
+| `\|\|` | left |
 
-So `a + b == c` is `(a + b) == c`, `"Am.Lang." + name != full` compares the concatenation, and `a < b && c < d` is `(a < b) && (c < d)`.
+So `a + b == c` is `(a + b) == c`, `"Am.Lang." + name != full` compares the concatenation, `a < b && c < d || e` is `((a < b) && (c < d)) || e`, `r << 16 | g << 8 | b` packs the three values, and `6 + 3 & 1` is `(6 + 3) & 1`. `??` binds looser than arithmetic and tighter than comparisons: `s ?? "x" + "y"` is `s ?? ("x" + "y")`, `s ?? "x" == "a"` is `(s ?? "x") == "a"` and `n ?? 0 < 5` is `(n ?? 0) < 5`.
 
-Two groupings differ from C, Java and Kotlin; write the parentheses where it matters:
+As in C, `&`, `^` and `|` bind looser than the comparisons: `x & 1 == 0` is `x & (1 == 0)`, an error on an `Int`. Write `(x & 1) == 0`.
 
-- `&&` and `||` nest to the right whichever comes first: `a && b || c` is `a && (b || c)` (C: `(a && b) || c`), and `a || b && c` is `a || (b && c)`.
-- `&`, `|`, `^` and `??` have no precedence of their own: each takes the operand just before it and the whole rest of the expression. `a + b & c` is `a + (b & c)`, `x == y & z` is `x == (y & z)`, `a & b + c` is `a & (b + c)`, and `s ?? "x" + "y"` is `s ?? ("x" + "y")`.
+Before 0.17.0, `&&` and `||` nested to the right (`a && b || c` was `a && (b || c)`), and `&`, `|`, `^` and `??` took the whole rest of the expression (`a + b & c` was `a + (b & c)`).
 
 ### Assignment Operators
 ```amlang

@@ -305,6 +305,22 @@ var c = Color.white
 var n = c.toInt()      // a method of the backing type, called on the value
 ```
 
+Without `<Type>` the backing type is `Int`. A member's value is a literal of the
+backing type: a bare literal takes it (since v0.17.0), as a cast to it does.
+A hex literal is a bit pattern at that type's width; a decimal one has to fit:
+
+```amlang
+enum MuiAttribute<ULong> {
+    disabled = 0x80423661              // 2151822945, not a negative Int
+    selected = (0x8042654b as ULong)   // the same with a cast
+}
+enum Level<Short> {
+    low = -3
+    allOnes = 0xFFFF                   // -1
+}
+// enum Tiny<UByte> { a = 300 }        // error: 300 doesn't fit in UByte (0 to 255)
+```
+
 `Color?` is a nullable enum. Like `Int?` it carries a null flag beside the
 value, so null is not the same as a member whose value is 0:
 
@@ -323,55 +339,29 @@ the same way. A plain `Color` is never null: storing `null` in one is an error,
 and a `Color` property without an initializer starts as the first member.
 
 ### `struct`
-Declares a structure type (value type).
+Declares a structure type (value type). The full rules are in
+[Structs](07-structs.md).
 
 ```amlang
 struct Point {
     var x: Int
     var y: Int
-}
-```
-
-A struct is a value. Assigning it to a local, passing it as an argument or
-storing it in a field, static or array element copies it; a store through a
-member changes the struct it is made on, in place:
-
-```amlang
-var a: Point
-a.x = 1
-var b = a          // a copy
-b.x = 2            // a.x is still 1
-holder.pt.x += 1   // changes holder's struct (also Holder.spt.x, arr[i].x, o.a.b.x)
-var c = holder.pt
-c.x = 9            // holder.pt.x unchanged
-fun move(p: Point) { p.x = 5 }   // the caller's struct is unchanged
-```
-
-A struct can declare methods. `this` is the struct the method is called on (it
-is passed by address, not copied), so a store through `this` or through a bare
-member changes the receiver in place, whether it is a local, a field, a static,
-an array element or a nested struct:
-
-```amlang
-struct Counter {
-    var n: Int
-    fun inc(): Int {
-        n++
-        return n
-    }
-    fun reset() { this.n = 0 }
-    fun copy(): Counter { return this }   // a method that returns the struct returns a copy
+    fun inc() { x++ }
 }
 
-var c: Counter
-c.inc()             // c.n is 1
-holder.counter.inc()   // changes holder's struct (also Holder.sc, arr[i], o.a.b)
-arr[2].reset()      // changes the element
-var d = c.copy()    // a copy: d.inc() leaves c alone
+var a: Point = { x: 1, y: 2 }   // a literal makes a new struct
+var b = a          // b shares a: b.x = 5 changes a.x (within a block;
+                   // assigning to a variable of an outer block copies)
+fun move(p: Point) { p.x = 5 }   // a parameter is the caller's struct
+holder.pt = a      // a field, static or array element gets a copy; so does `return a`
+var c = holder.pt  // and a read of one is a copy
 ```
 
-A call of a method on a struct parameter counts as a write, so the parameter is
-copied on entry (as for `p.x = 5`) and the caller's struct is left alone.
+`this` in a struct method is the receiver, not a copy. A `const` struct, and a
+struct a lambda captured (also the `this` of a struct method's lambda), can't be
+changed: a field store or a call of a method that changes `this` (inferred) is a
+compile error; reading it, read-only methods, copying it (`var c = p`) and passing
+it (the callee gets a copy) are fine.
 
 ## Extension Keywords
 

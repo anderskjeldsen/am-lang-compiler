@@ -90,6 +90,10 @@ var flag: Bool? = null
 // var person: Person? = getPerson()  // This is not supported
 ```
 
+A struct type with `?` is nullable too (since 0.17.0, #738): a `Point?` holds
+a copy of a `Point` in a box of its own, or null, and every store into another
+`Point?` copies the value. See [Structs](07-structs.md#nullable-structs).
+
 ### Null Safety
 
 The compiler enforces null checking:
