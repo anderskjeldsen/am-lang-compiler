@@ -552,7 +552,7 @@ when their thread ends, after the static properties: each object's release runs
 as at any other release, so a `FileStream` they had open is closed and its file
 no longer locked. On other platforms that is the am-lang-core feature
 `releaseHeapOnExit` (about 3% slower allocation, see the
-[feature system](feature-system.md)); without it those objects stay allocated
+[feature system](16-compiler-usage.md)); without it those objects stay allocated
 until the process exits, which closes the files. Cleanup written in the program
 itself (a `finally`, a call to `flush()` or `close()` that the frame never
 reached) doesn't run either way, so put what must happen in a `#runOnExit` hook

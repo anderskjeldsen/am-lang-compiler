@@ -630,6 +630,6 @@ namespace Utils {
 
 ## Next Steps
 
-- Learn about [Build Targets](./17-build-targets.md)
+- Learn about [Build Targets](./16-compiler-usage.md)
 - Explore [Compiler Usage](./16-compiler-usage.md)
 - Check out [Examples](./19-examples.md)

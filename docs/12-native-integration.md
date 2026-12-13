@@ -575,6 +575,6 @@ class PosixFileSystem : FileSystem {
 
 ## Next Steps
 
-- Learn about [Build Targets](./17-build-targets.md) for cross-platform compilation
+- Learn about [Build Targets](./16-compiler-usage.md) for cross-platform compilation
 - Explore [Project Structure](./15-project-structure.md) for organizing native code
 - Check out [Examples](./19-examples.md) for more native integration patterns

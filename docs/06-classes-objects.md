@@ -646,6 +646,6 @@ class User {
 
 ## Next Steps
 
-- Learn about [Inheritance](./07-inheritance.md)
+- Learn about [Inheritance](./04-type-system.md#inheritance-hierarchy)
 - Explore [Interfaces](./08-interfaces.md)
 - Understand [Functions](./10-functions.md)

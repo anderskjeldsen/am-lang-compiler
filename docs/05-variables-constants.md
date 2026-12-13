@@ -460,4 +460,4 @@ if (count != null) {
 
 - Learn about [Classes and Objects](./06-classes-objects.md)
 - Explore [Functions](./10-functions.md)
-- Understand [Access Modifiers](./09-access-modifiers.md)
+- Understand [Access Modifiers](./06-classes-objects.md#access-modifiers)
