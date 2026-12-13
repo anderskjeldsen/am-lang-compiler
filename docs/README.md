@@ -1,6 +1,6 @@
 # AmLang documentation
 
-The [main README](../README.md) describes the current v0.13.0 compiler. Start with [getting started](18-getting-started.md), [compiler usage](16-compiler-usage.md), and the [v0.13.0 release notes](../release-notes/RELEASE_NOTES_v0.13.0.md).
+The [main README](../README.md) describes the current v0.18.0 compiler. Start with [getting started](18-getting-started.md), [compiler usage](16-compiler-usage.md), and the [v0.18.0 release notes](../release-notes/RELEASE_NOTES_v0.18.0.md).
 
 ## Language reference
 
@@ -28,4 +28,4 @@ The [main README](../README.md) describes the current v0.13.0 compiler. Start wi
 
 ## Release compatibility
 
-Use `.aml` source files. In v0.13.0, bare object types are non-null and nullable objects use `?`; the legacy-nullability package flag and class directive are rejected. Test builds use `test-builds/`. Older release notes describe historical behavior; use the current [upgrade guide](../README.md#upgrading-to-v0130) when migrating.
+Use `.aml` source files. In v0.13.0, bare object types are non-null and nullable objects use `?`; the legacy-nullability package flag and class directive are rejected. Test builds use `test-builds/`. Older release notes describe historical behavior; use the current [upgrade guide](../README.md#upgrading-to-v0180) when migrating.

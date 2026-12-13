@@ -89,7 +89,7 @@ var displayTitle: String = optionalTitle ?? "Untitled"
 
 Safe calls (`?.`) skip the member access when the receiver is null. The `??` operator supplies a fallback, including after a safe-call chain. Nullable-to-non-null conversions may introduce runtime null checks; handle null explicitly when it is an expected value.
 
-`legacyObjectNullability` in `compilerFlags` and `#legacyObjectNullability` are rejected. Remove them from the root package and dependencies when migrating. See the [upgrade guide](../README.md#upgrading-to-v0130).
+`legacyObjectNullability` in `compilerFlags` and `#legacyObjectNullability` are rejected. Remove them from the root package and dependencies when migrating. See the [upgrade guide](../release-notes/RELEASE_NOTES_v0.13.0.md#upgrade-from-v0120).
 
 A safe chain's result is null when any link is null, and is nullable even when
 the last member isn't (`node?.kid?.n` is an `Int?`). `==`, `!=`, `!!` and `??`

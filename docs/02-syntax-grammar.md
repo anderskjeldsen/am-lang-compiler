@@ -234,7 +234,9 @@ follows IEEE 754 (`1.0 / 0.0` is infinity) and never throws.
 >=  // Greater than or equal
 ```
 
-Object `==` and `!=` use virtual `equals(other: Object)`. The default
+Object `==` and `!=` use virtual `equals(other: Object)` when both operands
+are present. With a null operand, `==` is true only if both operands are
+null, and `!=` inverts that result. No override runs. The default
 `Object.equals` compares identity. Override `equals` and `hash()` for value
 equality. Declaring `op ==` or `op !=` is a compile error, including on
 interfaces and extension operators. AmLang has no dedicated identity

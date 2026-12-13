@@ -278,7 +278,9 @@ class Vector {
 ```
 
 Declaring `op ==` or `op !=` is a compile error in classes, interfaces, and
-extension operators. Object comparisons use virtual `equals(other: Object)`.
+extension operators. When both operands are present, object comparisons
+use virtual `equals(other: Object)`. With a null operand, `==` is true only
+if both operands are null, and `!=` inverts the result. No override runs.
 Override `equals` and `hash()` together for value equality that also works with
 collections and `when` patterns. AmLang has no dedicated identity operator.
 `Am.Lang.ObjectHelper.equals(a, b)` is the low-level runtime identity check
@@ -642,14 +644,23 @@ The other control-flow words are hard keywords and can't be used as names: `if`,
 `default(T)` gives a type's zero value. Numeric primitives and enums give zero, Bool gives
 `false`, structs give a zero-initialized value, and reference types give `null`.
 
-When `T` is a type parameter, the result type is always `T?`. For example,
-`default(T)` in a specialization with `T = Int` yields the present value `0`
-with type `Int?`. A concrete class, interface, array or function type also
-produces a nullable result. A concrete primitive, enum or struct keeps its
-type, and an already nullable operand gives `null` with the same type.
+For a type parameter, the result type follows its specialization. With
+`T = Int`, `default(T)` is `0` of type `Int`. A non-null enum or struct
+also keeps its type. A reference default has a nullable type, including for
+a concrete class, interface, array or function type. An already nullable
+type gives `null` and retains its type.
 
-Return or store the result in a nullable slot. Use `?.` for optional member
-access, `??` for a fallback, or `!!` when the value must be present.
+Use a nullable return when a reference specialization can produce null:
+
+```amlang
+class Box<T> {
+    fun empty(): T? { return default(T) }
+}
+```
+
+A non-null return `T` still accepts `default(T)` for `Box<Int>`.
+Use `?.` for optional member access, `??` for a fallback, or `!!` when
+the value must be present.
 
 
 ## Future Reserved Keywords

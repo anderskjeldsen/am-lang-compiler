@@ -76,5 +76,5 @@ Test output lives in `test-builds/`, separate from production builds. See the [m
 
 - [Current language features](../README.md#language-features)
 - [Compiler commands and output paths](16-compiler-usage.md)
-- [v0.13.0 migration steps](../README.md#upgrading-to-v0130)
+- [v0.13.0 migration steps](../release-notes/RELEASE_NOTES_v0.13.0.md#upgrade-from-v0120)
 - [Documentation index](README.md)

@@ -15,7 +15,7 @@ Changes since v0.17.0.
 
 - **Struct literals can take their type from a generic argument** (2026-12-08, Redmine #1040). The binder uses the declared parameter type or its specialization to type the literal. This includes plain struct parameters such as `sum({ x: 5 })`, nullable struct payloads, and type arguments inferred from another argument. Dedicated Maven cases cover calls, returns, assignments, and invalid targets.
 
-- **Generic specializations can select declarations and statements with `#if T is Type`** (2026-12-07, Redmine #992). Nested class-body directives select declarations before binding and field layout. Use an ordinary `if` inside a function. Reference bodies remain shared for `Object` and boxed `Any` tests. Other class-parameter tests can produce concrete bodies. The Maven suite passed 1,018 tests, including directive diagnostics and generated field layout checks.
+- **Class-body `#if T is Type` selects generic declarations** (2026-12-07, Redmine #992 and #1009). Selected declarations drive binding and field layout. Reference bodies can remain shared for `Object` and boxed `Any` tests. The interim statement-directive support was superseded by #1009. Use ordinary `if (T is X)` for statements inside functions. Maven passed 1,018 tests at the #992 checkpoint, including directive diagnostics and field layout checks.
 
 - **Plain `if (T is X)` on a type parameter is a per-variant compile-time constant inside functions** (2026-12-07, Redmine #1009). With `T` a type parameter of the enclosing class or generic function, `if (T is X)` is an expression usable in `if`, `else if`, `while` conditions and in `&&` / `||` / `!`, with the meaning of the runtime `is` on a value of `T`. It folds per variant through #990's machinery: a constant-false branch is neither checked nor rendered for that variant (a type error in it is reported only where the branch is live), a constant-true branch drops its `else`, and in an `else if` chain the false branches drop, the first constant-true branch becomes unconditional and the first non-constant condition becomes the `if`. Object bodies shared between variants fold only where every sharing variant agrees; otherwise they render per-variant bodies or a runtime type test. Covered by TypeParamIsTest (19 tests) and the core TypeParamIsTests.
 
@@ -27,7 +27,7 @@ Changes since v0.17.0.
 
 ### Changed
 
-- **Breaking on AmigaOS, MorphOS and AROS: `File("/Name/path")` uses the volume or assign `Name:`** (2026-12-06, am-lang-core). Use `../path` for a path relative to the parent. Core records PathStyleTests and an AmigaOS emulator check.
+- **Breaking on AmigaOS, MorphOS and AROS: `File("/Name/path")` uses the volume or assign `Name:`** (2026-12-06, am-lang-core). Use `../path` for one parent step. An explicit `//path` still means two parent steps. The native adapter also handles FileStream and process paths. Core records PathStyleTests and an AmigaOS emulator check.
 
 - **Share generic bodies that construct layout-compatible closures** (2026-12-12, Redmine #1125).
   Each variant table supplies its own closure class and initializer. Differences
@@ -93,9 +93,10 @@ Changes since v0.17.0.
   unknown stack size, the CLI uses the launcher thread. Covered by stack
   parsing and deep-chain CLI regressions.
 
-- **Restrict semicolon separation to same-line postfix step statements** (2026-12-12, Redmine #1191).
-  Reject leading separators, separators before a line break, and bare literals
-  after a separator. Covered by the postfix parser and renderer regressions.
+- **Separate same-line postfix step statements with a semicolon** (2026-12-12, Redmine #1191).
+  `i++; l--` parses and emits both steps. Leading separators, separators
+  before a line break, and bare literals after a separator are rejected.
+  Covered by the postfix parser and renderer regressions.
 
 - **Give deep call chains room to compile on the command line** (2026-12-12, Redmine #1163).
   The CLI runs compilation with a 32 MiB worker stack because both binding and
@@ -109,10 +110,6 @@ Changes since v0.17.0.
 - **Reject an enclosing class type parameter passed to a method in a static body** (2026-12-12, Redmine #1205).
   Diagnose `check<T>(x)` while parsing explicit method arguments. An erased
   qualifier such as `Box<T>.check<Int>(x)` remains valid. Covered by binding regressions.
-
-- **Accept a semicolon after a postfix step statement** (2026-12-12, Redmine #1191).
-  The statement list consumes the separator after a complete expression, so
-  `i++; l--` parses and emits both steps. Covered by the postfix renderer suite.
 
 - **Report missing extension arguments as an arity error** (2026-12-12, Redmine #1154). The validator checks the number of explicit arguments before indexing them. The field-call probe reports the source line and `Too few arguments in call to 'plus2'`.
 
@@ -173,7 +170,7 @@ Changes since v0.17.0.
 
 - **Inferred callbacks keep the declared result and match overloads by signature** (2026-12-09, Redmine #1061 review). A non-null `??` fallback clears the result’s nullable flags. Returning an element from a non-null array with non-null element declarations infers the declared element type and checks for an empty slot at the return. An otherwise unresolved `Unit` callback result uses the void signature. Functions can overload a callback and an ordinary parameter. Maven passed 1136 tests and the callback probe matched V2 on all 18 results.
 
-- **Callback errors show the return type and expected function signature** (2026-12-09, Redmine #1061). Passing a callback that returns `String?` to `() => String` reports the incompatible return instead of synthetic function class names. Passing an inferred safe-call callback to a non-null callback parameter became a compile error when #1061 preserved its nullable result. Maven passed 1136 tests.
+- **Callback conversion distinguishes typed values from inline lambdas** (2026-12-09, Redmine #1061). A typed `() => String?` passed to `() => String` reports both types in a source diagnostic. A contextually typed inline safe-call lambda may compile and raises `NullAssignmentError` at its non-null return if the result is null. Use a fallback in the lambda or accept a nullable callback result.
 
 - **Cast failures in shared generic closures name the source type** (2026-12-09, Redmine #1064). Erased-source class casts now use the same source and destination wording as interface casts, including the declared parameter name when shared variants use the body.
 
@@ -204,7 +201,7 @@ Changes since v0.17.0.
 
 - **Generic branches ruled out by a type test are omitted** (2026-12-06, Redmine #951). A guard such as `if (v is Int) { return v as Int }` now works in `Box<String>`. The compiler preserves condition evaluation and reports independent errors inside the omitted branch. GenericCastTest and the core GenericTypeGuardTests cover binding and runtime behavior.
 
-- **`default(T).toString()` with a reference T throws the usual null-reference exception instead of segfaulting** (2026-12-06, Redmine #861). `default(T)` renders NULL but is typed non-null T, so a member call on it dereferenced NULL in both compilers (a program stop with no message). A member access whose receiver is a `default(T)` reference — directly or parenthesized, `(default(T)).toString()` included — now renders the same null check as a nullable receiver ("Null reference: default"). V2 emits the same check. Not fixed: the via-local form `var d = default(T); d.toString()` still segfaults in both compilers; making it throw needs data flow (a later reassignment must not throw). Checks: am-lang-core TypingChainTests.memberCallOnAnIntrinsic (`new TcDefault<String>().zero()` throws, `new TcDefault<Int>().zero()` is "0") under v1 and V2; maven suite.
+- **Superseded by #957: #861 added a runtime receiver guard for reference defaults** (2026-12-06, Redmine #861). It turned the earlier null dereference into a null-reference exception. In this release a reference default has a nullable type. An unguarded call can report “Receiver may be null” at compile time. Use `?.`, `??`, or `!!` as appropriate.
 
 - **`??` with a left side that can never be null renders only the left operand and warns "Left side of ?? is never null; the fallback is unused" with file and line** (2026-12-06, Redmine #831). The fallback was dead, but the renderer still tested the left's VALUE against NULL, so an Int 0 took the fallback (`(two - 2) ?? 5` printed 5; V2 rendered bad C and gcc rejected it). For a non-null value-typed left the C renderer now emits only the left expression — no NULL test, the fallback is never evaluated — and the validator reports a warning instead of an error. Everything nullable keeps the live fallback (array element reads, safe-call chains, T/T?, Any, nullable calls). In generic code each variant is checked separately: a `??` that is live in `Box<String?>` and dead in `Box<String>` compiles in both, and the warning is printed at most once per source location. V2 does the same. Checks: NullCoalescingOperatorTest.nullCoalescingOnANonNullLeftSideWarnsAndCompiles and nullCoalescingInGenericCodeIsPerVariantAndWarnsOnce; V2 ProjectCompileTest.nullCoalescingOnANonNullLeftSideWarnsAndCompiles; am-lang-core CoalesceDeadFallbackTests (Int 0, Long 0, Bool false, String and object lefts use the left; a side-effecting fallback is not evaluated); am-js builds with the two warnings; maven suite, am-lang-core under v1 and V2.
 
