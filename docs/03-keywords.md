@@ -277,6 +277,17 @@ class Vector {
 }
 ```
 
+Declaring `op ==` or `op !=` is a compile error in classes, interfaces, and
+extension operators. Object comparisons use virtual `equals(other: Object)`.
+Override `equals` and `hash()` together for value equality that also works with
+collections and `when` patterns. AmLang has no dedicated identity operator.
+`Am.Lang.ObjectHelper.equals(a, b)` is the low-level runtime identity check
+for non-null objects.
+
+Declaring `op ++` or `op --` is a compile error in classes, interfaces and
+structs. Use a named function such as `increment()` for a custom update.
+The built-in `++` and `--` operators step primitive numeric values.
+
 ## Type Keywords
 
 ### `void`
@@ -625,6 +636,21 @@ Some keywords are contextual and only have special meaning in certain contexts:
 - `either`, `when`, `loop`, `scratch`, `keep`, `fast`, `data` and `shared` - special only where their construct can start (`either` before `(`, `when` before `(` or `{`, `loop` before `{`, `scratch`/`keep`/`fast` before `{` or `new`, `data` before `class`, `shared` before `static`); everywhere else they are ordinary names (a local, parameter, field, argument or function can be called `either` or `loop`: `fun loop()`, `loop()`)
 
 The other control-flow words are hard keywords and can't be used as names: `if`, `else`, `while`, `for`, `each`, `switch`, `case`, `default`, `try`, `catch`, `finally`, `throw`, `return`, `break`, `continue`, `scope`, `suspend`, `new`.
+
+### `default(T)`
+
+`default(T)` gives a type's zero value. Numeric primitives and enums give zero, Bool gives
+`false`, structs give a zero-initialized value, and reference types give `null`.
+
+When `T` is a type parameter, the result type is always `T?`. For example,
+`default(T)` in a specialization with `T = Int` yields the present value `0`
+with type `Int?`. A concrete class, interface, array or function type also
+produces a nullable result. A concrete primitive, enum or struct keeps its
+type, and an already nullable operand gives `null` with the same type.
+
+Return or store the result in a nullable slot. Use `?.` for optional member
+access, `??` for a fallback, or `!!` when the value must be present.
+
 
 ## Future Reserved Keywords
 

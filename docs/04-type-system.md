@@ -120,6 +120,25 @@ String, on either side: there is no String to join when a link is null:
 "name: " + (node?.kid?.name ?? "")    // OK
 ```
 
+### Returning a nullable value
+
+A function with a non-null return type may return a nullable expression. The
+compiler checks the returned value at that point. A null throws
+`NullAssignmentError` with the return location in the stack trace, and a
+present value passes through unchanged. This also applies to lambda results and
+to a generic return type that resolves to a non-null type in the current variant.
+
+```amlang
+fun nameOrThrow(name: String?): String {
+    return name
+}
+```
+
+An `if` or `when` value is nullable if any of its result branches can yield
+null. Declare the return type nullable to pass that null back to the caller, or
+use `??` to supply a fallback. An explicit `!!` throws `NullAssertionError` at
+the assertion. A return already known to be non-null needs no conversion check.
+
 ### Nullable values in string templates
 
 A string-template part can't be a nullable value (since 0.17.0, #798): a
@@ -311,6 +330,125 @@ touch the name, and the `>` must be followed by `(` or `.`; otherwise `<` and
 `>` are comparisons, so `a<b`, `i<n` and `a<b && c>(d)` compare as written.
 (`x<y>(z)` with no spaces reads as a call of `x`; write `x < y > (z)` for the
 comparison.)
+
+### Per-variant code
+
+Use `#if T is Type` in a class body to select instance fields or ordinary
+instance methods for a generic specialization. The left operand must name an
+enclosing type parameter. Each branch can have several declarations.
+`#else` is optional, `#endif` is required, and directives can be nested.
+`#if` is not allowed inside a function body — there, use a plain
+`if (T is Type)` instead (see below).
+
+```amlang
+class Slot<T> {
+    #if T is Object
+    private var items: T?[] = new T?[1]
+    #else
+    private var items: T[] = new T[1]
+    #endif
+
+    fun get(): T {
+        if (T is Object) {
+            return this.items[0]!!
+        } else {
+            return this.items[0]
+        }
+    }
+}
+```
+
+`T is Object` matches classes, interfaces, arrays, function types and nullable
+references. Primitive types, nullable primitives, structs and enums take the
+other branch. In a class-body `#if`, only the selected branch contributes to
+the variant's type checking, generated code, and field layout.
+
+Inside a function body, `if (T is X)` on a type parameter is an expression —
+a compile-time constant per variant with the meaning of the runtime `is` on a
+value of `T` — usable in `if`, `else if`, `while` conditions and in `&&`, `||`,
+`!`. A constant-false branch is neither checked nor rendered for that variant;
+a constant-true branch drops its `else`. In an `else if` chain the false
+branches are dropped, the first constant-true branch becomes unconditional,
+and the first non-constant condition becomes the `if`. A type error in a
+dropped branch is not reported for that variant, only where the branch is
+live. For object bodies shared between variants, the branch is folded only
+where every sharing variant agrees.
+
+`T is Any` is always true, and `T is Object` follows the runtime `is` rules
+above. `T is exact X` is true only when `T` is bound to exactly `X` as a
+class. The same `is` / `is exact` forms work in class-body `#if`.
+
+A type test on a type parameter ignores the nullability of `T`: `String?`
+tests like `String`, `Int?` like `Int`, so `T is Int` and `T is exact Int` are
+true for `T = Int?`, and `T is exact String` is true for `T = String?`. Any is
+wider than Object, so `T is Object` is false for `T = Any` (and `Any?`), and
+there is no primitive widening: `T is Long` is false for `T = Int`. Writing
+`?` on the right-hand side of a type-parameter test (`T is String?`,
+`T is exact Int?`, also inside `#if`) is a compile error — use `T is nullable`
+instead.
+
+`T is nullable` is true when the variant's `T` was written nullable
+(`String?`, `Int?`, `Any?`, `S?`) and false otherwise. It combines with other
+tests using `&&`, `||` and `!`, for example `if (T is String && T is nullable)`,
+folds per variant exactly like `T is X`, and is allowed in class-body `#if`.
+`T is exact nullable` and `T is nullable X` are compile errors. `nullable` is
+contextual — special only directly after `is`; everywhere else it is an
+ordinary identifier. On a value, `v is nullable` is a compile error too; use
+`v == null`. (`v is X?` on a value is accepted and the `?` is ignored, so it
+means the same as `v is X`.)
+
+Value tests are unaffected by all of this: `v is X` on a value stays a runtime
+test (a null value is not an `X`), with the static folding described below.
+
+The same folding applies to `v is X` on an ordinary variable whenever v's
+static type already decides the answer, in non-generic code too:
+`s: String` gives `s is Object` = true and `d: Dog` gives `d is Animal` = true
+(both folded); `i: Int` gives `i is String` = false, folded, with a warning
+"`is` test is always false" with file and line. `a: Animal` against
+`a is Dog`, `s: String?` against `s is Object`, `x: Any` against `x is Int`
+and an interface-typed operand stay runtime tests, because the value decides.
+Folded branches follow the same rules as above, and a side effect in the
+tested expression (`f() is X`) is still evaluated exactly once.
+
+In v1, `Object` and `Any` tests preserve shared bodies for non-nullable
+reference variants. Nullable references keep concrete bodies so they preserve
+nulls when reading selected fields. Other class-parameter tests generate
+concrete bodies so two reference variants can take different branches.
+
+A type-parameter test is also recognized inside call arguments, index
+expressions and lambda bodies of a member access (`this.id(T is Object)`,
+`this.run(() => { if (T is nullable) … })`), and a method's own type
+parameter is visible inside lambdas of that method (`fun m<U>`), in both
+instance and static methods. A test that can disagree between variants sharing a body
+(`T is nullable`, `T is exact X`) forces concrete per-variant bodies, also when
+it appears inside a lambda.
+
+### Struct literals in generic code
+
+A struct literal takes its type from the specialized type of its destination.
+For example, with `struct Point { var x: Int }` and a constructor
+`class Box<T>(var value: T) {}`, `new Box<Point>({ x: 5 })` gives the
+literal the type `Point`. An explicit generic method argument or another
+typed argument can establish the type the same way. This also works for a
+return or assignment whose type parameter resolves to a struct. Provide
+enough type information to select the struct before checking its fields.
+
+### Type parameters cannot be shadowed
+
+A type parameter is in scope for its whole class (and its whole generic
+function, including lambdas inside it). Declaring a local variable
+(`var`/`const`), a function or constructor parameter, a lambda parameter, a
+`for`/`each` loop variable or a `catch` variable with the same name is a
+compile error with file and line:
+
+```
+`T` shadows the type parameter T
+```
+
+This applies everywhere, not only where `is` is used, so that `T is X` is
+never ambiguous. Fields are not affected: a field named like a type parameter
+is a value, accessed as `this.T`. The same name outside the type parameter's
+scope — for example a local `T` in a non-generic function — is fine.
 
 ### Type arguments must match
 

@@ -174,13 +174,18 @@ var nullable: Int? = null
 --  // Decrement
 ```
 
-`++` and `--` step a local, a field, a static, a struct member or an array
-element, also an `Int?` (a null one throws "Null reference"). Used as a value,
+`++` and `--` step a local, field, static, struct member or array element
+of type `Byte`, `Short`, `Int`, `Long`, `UByte`, `UShort`, `UInt`, `ULong`,
+`Float`, or `Double`. Their nullable forms, such as `Int?`, also work
+(a null value throws "Null reference"). Used as a value,
 `x++` is the old value and `++x` the new one, anywhere an expression goes:
 `while (d-- > 0)`, `var s = d++ + j`, `arr[k++]`, `d++.toString()`. A prefix
 operator binds tighter than any binary operator (`++i + 1` is `(++i) + 1`). An
 operator at the start of the next line is a new statement: `var a = i` then
 `++i` on the next line steps `i`, not `a`.
+
+Declaring `op ++` or `op --` on a class, interface or struct is a compile
+error. Use a named function for a custom update.
 
 #### Integer division by zero
 
@@ -228,6 +233,13 @@ follows IEEE 754 (`1.0 / 0.0` is infinity) and never throws.
 <=  // Less than or equal
 >=  // Greater than or equal
 ```
+
+Object `==` and `!=` use virtual `equals(other: Object)`. The default
+`Object.equals` compares identity. Override `equals` and `hash()` for value
+equality. Declaring `op ==` or `op !=` is a compile error, including on
+interfaces and extension operators. AmLang has no dedicated identity
+operator. `Am.Lang.ObjectHelper.equals(a, b)` is the low-level runtime identity
+check for non-null objects.
 
 `==` and `!=` on strings compare their characters (`equals`). `<`, `>`, `<=` and `>=` are not defined for strings and are a compile error; order strings with `compareTo`, which is negative, 0 or positive (byte-wise on UTF-8, so code point order):
 
@@ -415,8 +427,15 @@ native class NativeClass {
 ```amlang
 interface InterfaceName {
     fun methodName(): ReturnType
+    fun defaultMethod(): ReturnType { return this.methodName() }
+    fun alias(): ReturnType = this.methodName()
 }
 ```
+
+A signature without a body declares an abstract method. A method with a
+block or expression body provides a default implementation. A sub-interface can replace an
+inherited default with an `override fun` declaration. See [Interfaces](08-interfaces.md)
+for dispatch and inheritance rules.
 
 ### Namespace Declarations
 ```amlang

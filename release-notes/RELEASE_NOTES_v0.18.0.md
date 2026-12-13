@@ -1,0 +1,175 @@
+# AmLang v0.18.0 Release Notes
+
+**Release Date:** Unreleased
+
+v0.18.0 adds default interface methods, compile-time tests on generic type parameters, and struct literals whose type comes from a generic argument. It fixes wrong results in safe calls, suspend functions and generic code, and reports several formerly accepted constructs as source errors. Upgrade to **am-lang-core 0.18.0** with the compiler. Compiler V2 2.2.0 is prepared alongside this release.
+
+## Upgrade attention
+
+### Custom equality and step operators (#1103, #1121, #1127, #1128)
+
+Declarations of `op ==`, `op !=`, `op ++` and `op --` are compile errors. For object equality, replace the declarations with `equals(other: Object)` and `hash()`. Equal objects must return the same hash. The compiler derives inequality from equality.
+
+| Before | After |
+|---|---|
+| Declare `op ==` or `op !=` on a class | Override `equals(other: Object): Bool` and `hash()` together |
+| Declare `op ++` or `op --` on a counter and write `counter++` or `--counter` | Use a named update such as `counter.advance()` or `counter.retreat()` |
+| `flag++` on a `Bool` or `color++` on an enum | Write `flag = !flag` for a toggle. Choose the next enum member explicitly. |
+
+Signed and unsigned integer types, `Float`, `Double` and their nullable forms still support prefix and postfix stepping.
+
+A comparison such as `item == null` now bypasses a custom `equals` method. If an override used to treat a missing value as equivalent to a sentinel object, express that policy explicitly, for example `item == null || item.isEmpty()`. (#1119)
+
+### Generic defaults follow the concrete type (#957)
+
+**Breaking.** A generic default preserves a primitive, enum or struct value type, or the variant's existing nullable type. A reference default is null and has a nullable type, including for a concrete reference type such as `String`. For a generic method that should expose a possibly null default, change its return type:
+
+```amlang
+// Before
+fun empty(): T { return default(T) }
+
+// After
+fun empty(): T? { return default(T) }
+```
+
+Keep a non-null return type when your supported variants always produce a present value. For a reference use a real fallback where a value is required, for example `default(String) ?? ""`.
+
+### Type-parameter names and guards (#990, #992, #1006, #1009, #1124, #1205)
+
+| Before | After |
+|---|---|
+| `fun put(T: Int)` or `var T = 0` inside `Box<T>` | Rename the parameter or local, for example `fun put(value: Int)` or `var count = 0`. The same applies to constructor, lambda, loop and catch variables. Fields such as `this.T` remain value operands. |
+| A function-body `#if T is Object` block | Use `if (T is Object) { ... }`. Keep `#if` around declarations in class bodies. |
+| A class-body `#if T is Any` intended to select only the boxed `Any` variants | Write `#if T is exact Any`. Plain `T is Any` is true for every type argument. |
+| A type-test target written `T is String?` | Use `T is String && T is nullable` when both conditions matter. |
+| A static method in `Box<T>` uses the enclosing class's `T` in `o is T` or `check<T>(o)` | Give the static method its own type parameter, such as `U`, and use `o is U` or `check<U>(o)`. |
+
+A branch made unreachable by a compile-time type test is skipped for that variant. For example, a type error inside `if (T is Int) { ... }` is reported for the `Int` variant and skipped for a `String` variant. Exercise the variants you intend to support.
+
+### Interface redeclarations and abstract classes (#1142)
+
+Change `interface Child : Parent { fun name(): String }` to `interface Child : Parent { override fun name(): String }` if `Parent` already declares that signature. The same rule applies when the redeclaration supplies a body. Preserve the inherited return type and remove `override` from methods with no matching inherited declaration.
+
+A class must fulfill the whole interface hierarchy. Change an incomplete base such as `open class Base : Named { }` to `open class Base : Named { abstract fun name(): String }` if a descendant supplies the method. Instantiate the implemented descendant where you previously wrote `new Base()`.
+
+### Enum identity in runtime tests (#1036)
+
+Given `a: Any` holding a `Color`, `a is Int` used to match an Int-backed enum. Use `a is Color` to recognize the enum and `a as Int` where you need its backing value. In a `when` with both branches, the enum now reaches `is Color`.
+
+### Safe-call callbacks and checked returns (#1061, #989, #970)
+
+A callback such as `() => item?.name()` now keeps its nullable result. For a parameter of type `() => String`, use `() => item?.name() ?? ""`, or change the callback contract to `() => String?` when absence is meaningful.
+
+For a reference cast such as `value as Widget`, a null input now fails at the cast. Use `value as Widget?` where null is a valid result and handle it at the call site. (#1089, #1096)
+
+A null returned through a non-null slot now throws `NullAssignmentError` at the return. For example, a function returning `String` from an unset object array slot must initialize the slot first or declare a nullable result if the caller should handle absence.
+
+Generic class overloads that coincide after substitution now fail at the declaration. For example, `pick(x: T)` and `pick(x: String)` overlap for `T = String`. Give the operations distinct names, such as `pickValue` and `pickText`. (#1107)
+
+### Amiga-family file paths
+
+**Breaking on AmigaOS, MorphOS and AROS.** `new File("/Work/project")` now addresses `Work:project`. A lone leading slash selects a volume or assign. Replace `new File("/sibling")` with `new File("../sibling")` if you meant a path relative to the parent directory. `//sibling` still expresses that form in AmigaDOS syntax.
+
+## Default interface methods (#1142)
+
+An interface can supply a body that implementing classes inherit:
+
+```amlang
+interface Named {
+    fun name(): String
+    fun greeting(): String { return "Hello, " + this.name() }
+}
+
+class Guest : Named {
+    override fun name(): String { return "guest" }
+}
+```
+
+`new Guest().greeting()` returns `"Hello, guest"`, including when called through a `Named` reference. A class method takes precedence over the default, including one inherited from a superclass. A sub-interface can override the default. If unrelated interfaces supply conflicting defaults, implement the method in the class.
+
+## Compile-time type tests (#990, #992, #1006, #1009)
+
+Use an ordinary condition in a generic function body:
+
+```amlang
+class TypeProbe<T> {
+    fun isNullableInt(): Bool {
+        if (T is exact Int && T is nullable) {
+            return true
+        }
+        return false
+    }
+}
+```
+
+`T is X` follows the matching rules of value-level `is`. `T is exact X` requires the same type, ignoring the nullable suffix. `T is nullable` checks the suffix separately, so the example is true for `Int?` and false for `Int`. Plain `Any` has no nullable suffix even though it can hold null.
+
+Use `#if` in a generic class body to select declarations and layout:
+
+```amlang
+class TypeProbeWithField<T> {
+    #if T is Object
+    private var items: T?[] = new T?[1]
+    #else
+    private var items: T[] = new T[1]
+    #endif
+}
+```
+
+Ordinary value tests fold when the static type determines the answer. For example, `s is Object` folds to true for a non-null `String`, while a `String?` still needs a null check. A folded `read() is X` still evaluates `read()` once. A test inside a safe chain retains its runtime guard.
+
+## Struct literals in generic code (#1040)
+
+A literal can take its type from the specialized parameter, including when another argument establishes that type:
+
+```amlang
+struct Point { var x: Int }
+
+// Inside a class
+static fun fallback<T>(value: T, example: T): T { return value }
+
+// Inside a method
+var example: Point = { x: 1 }
+var point = fallback({ x: 5 }, example)
+var explicit = fallback<Point>({ x: 6 }, example)
+```
+
+The same contextual typing works for a specialized generic return or assignment. Supply an explicit type argument or another typed argument when the literal alone leaves the type unknown.
+
+## File paths and collections
+
+Use `File.toNativePath("/Work/project")` when handing a path to a native API or external program. It yields `Work:project` on the Amiga-family targets, converts slash separators on Windows, and leaves the path unchanged on Unix. Core's native file operations already convert their paths.
+
+`HashMap` with a nullable key type and `HashSet` with a nullable element type now accept null. For example, a `HashMap<String?, Int>` can store a value under the null key and find it again after growing. Removed references are released from their backing slots. (#992, #1126)
+
+## Generated C and deep calls
+
+V1 shares generic bodies that create layout-compatible closures. For example, two reference variants of a generic class whose method returns a lambda capturing `this` can share the C body when capture layout and call ABI agree. Each variant still constructs its own closure class. This reduces duplicated generated C. (#1125)
+
+The CLI uses a larger compilation worker stack for deeply nested call expressions. A regression test compiles a 900-call chain with a 1 MiB launcher stack. The worker uses at least 32 MiB where the JVM stack size can be determined and honors larger launcher settings. (#1163)
+
+## Fixes
+
+- **Null handling and ownership.** Safe navigation and `??` preserve the result's nullability, evaluate fallbacks lazily and retain values for their callers. Grouped assertions and casts check the right operand. Casts of boxed values and interface conversions retain the value's runtime identity.
+- **Struct stores and suspension.** Compound updates, grouped receivers and stores into struct members preserve the selected destination across suspension. Guarded blocks resume only at emitted labels.
+- **Generic calls and closures.** Shared bodies use the proper specialized callee or virtual method. Static generic forwarding emits the callee even when no more class variants are pending. Callback inference, overload selection and explicit extension arguments use the owning variant.
+- **Diagnostics and build output.** Wrong generic arity, invalid static type-parameter use, and bad casts report at the source. C generation handles comparison operators following casts, array literal chains, and nested executable output paths.
+
+## Compiler V2 2.2.0
+
+V2 implements default interface methods and compile-time type-parameter tests, contextual struct literals, and the operator and generic-default rules above. It fixes specialization of callbacks and nullable generic fields, guarded struct stores, grouped compound updates, and cast results inside templates. Explicit function-type arguments to calls are supported. Use core 0.18.0 for the interface conversion and dispatch helpers used by generated C.
+
+## Upgrading to v0.18.0
+
+1. Install compiler v0.18.0, or use compiler V2 2.2.0 where applicable.
+2. Update your project to use am-lang-core 0.18.0.
+3. Apply the changes in [Upgrade attention](#upgrade-attention). When upgrading from before v0.17.0, also follow the [v0.17.0 upgrade steps](RELEASE_NOTES_v0.17.0.md#upgrading-to-v0170).
+4. Rebuild all objects for the target and run your tests, including generic variants, null paths, and suspend paths your project uses.
+
+## Known limitations
+
+- V2 reports a compile error for runtime `is` tests against function signatures because their signature information is erased. Explicit function-type arguments in calls are supported. (#1238)
+- V2 has an open limitation when `T?` is used with a struct type argument. (#1242)
+- A chain of 100,000 calls still crashes V2. Split extremely long generated expressions into shorter statements. (#1245)
+
+See the [v0.18.0 changelog](CHANGELOG_v0.18.0.md) for the complete list of changes.
