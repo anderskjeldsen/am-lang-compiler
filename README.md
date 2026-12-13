@@ -4,7 +4,7 @@ AmLang is a statically typed, object-oriented language that compiles to C and th
 
 [![GitHub Release](https://img.shields.io/github/v/release/anderskjeldsen/am-lang-compiler)](https://github.com/anderskjeldsen/am-lang-compiler/releases)
 
-This repository contains public documentation, examples, installation tools, and compiler releases. This README describes **v0.18.0** (Unreleased). Start with the [release notes](release-notes/RELEASE_NOTES_v0.18.0.md) and [upgrade steps](#upgrading-to-v0180) if you already use AmLang.
+This repository contains public documentation, examples, installation tools, and compiler releases. This README describes **v0.18.0** (2026-12-13). Start with the [release notes](release-notes/RELEASE_NOTES_v0.18.0.md) and [upgrade steps](#upgrading-to-v0180) if you already use AmLang.
 
 ## What's new in v0.18.0
 

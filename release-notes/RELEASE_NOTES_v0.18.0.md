@@ -1,6 +1,6 @@
 # AmLang v0.18.0 Release Notes
 
-**Release Date:** Unreleased
+**Release Date:** 2026-12-13
 
 v0.18.0 adds default interface methods, compile-time tests on generic type parameters, and struct literals whose type comes from a generic argument. It fixes wrong results in safe calls, suspend functions and generic code, and reports several formerly accepted constructs as source errors. Upgrade to **am-lang-core 0.18.0** with the compiler. Compiler V2 2.2.0 is prepared alongside this release.
 

@@ -2,7 +2,7 @@
 
 All notable compiler changes are documented here.
 
-## [0.18.0] - Unreleased
+## [0.18.0] - 2026-12-13
 
 Changes since v0.17.0.
 
