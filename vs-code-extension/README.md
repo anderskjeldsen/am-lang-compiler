@@ -99,8 +99,9 @@ strings. V1 test selectors take precedence over `args`.
   `var_total`. For a filtered view of the selected frame, enter
   `-exec amlang-locals` in Microsoft C/C++'s Debug Console or
   `amlang-locals` in CodeLLDB's command mode. That view displays `var_total`
-  as `total` and hides `__var*`, `__res*` and `__fun_ptr*`. The Variables
-  pane can still show native names and generated locals.
+  as `total` and hides `__var*`, `__res*`, `__fun_ptr*`, `__direct_res*`,
+  `prop___*` and `__returning*`. The Variables pane can still show native
+  names and generated locals.
 - The supplied helpers preview UTF-8 Strings, Lists, arrays, nullable
   primitives and references, boxed scalars, and exception messages. String
   previews show up to 256 bytes. Collections show up to 16 elements and

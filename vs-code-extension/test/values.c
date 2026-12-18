@@ -60,5 +60,7 @@ int main(void) {
     nullable_value var_total = optional;
     aobject *var_names = &list_object;
     int __var12 = 1, __res37 = 2, __fun_ptr9 = 3;
-    return var_total.value.int_value + var_names->reference_count + __var12 + __res37 + __fun_ptr9; /* break here */
+    int __direct_res12 = 4, prop___var84_word = 5, __returning = 6;
+    return var_total.value.int_value + var_names->reference_count /* break here */
+        + __var12 + __res37 + __fun_ptr9 + __direct_res12 + prop___var84_word + __returning;
 }

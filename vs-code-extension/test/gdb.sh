@@ -36,7 +36,7 @@ if gdb -nx -batch -iex 'set debuginfod enabled off' "$tmp/values" \
     -ex "break values.c:$line" -ex run -ex amlang-locals >"$tmp/live" 2>&1; then
     grep -Fx 'total = -7' "$tmp/live"
     grep -Fx 'names = List<Am.Lang.Int>(2) [42, -9]' "$tmp/live"
-    if grep -E '^(__var|__res|__fun_ptr)' "$tmp/live"; then exit 1; fi
+    if grep -E '^(__var|__res|__fun_ptr|__direct_res|prop___|__returning)' "$tmp/live"; then exit 1; fi
 elif grep -F 'ptrace: Operation not permitted' "$tmp/live"; then
     echo 'SKIP: live locals require ptrace'
 else

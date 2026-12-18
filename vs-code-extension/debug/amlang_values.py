@@ -3,7 +3,7 @@ import json
 
 MAX_ITEMS = 16
 MAX_BYTES = 256
-HIDDEN = ("__var", "__res", "__fun_ptr")
+HIDDEN = ("__var", "__res", "__fun_ptr", "__direct_res", "prop___", "__returning")
 
 # core.h: _ctype order and the corresponding _value union members.
 ELEMENTS = (
