@@ -1,14 +1,15 @@
 {
   "name": "amlang-syntax",
-  "displayName": "AmLang Syntax Highlighting",
-  "description": "Syntax highlighting for the Am (aMinor) language (namespaces, imports, classes, vars, fun, types, comments, strings, numbers).",
-  "version": "0.0.1",
+  "displayName": "AmLang",
+  "description": "AmLang syntax highlighting and native debugging.",
+  "version": "0.1.0",
   "publisher": "AmLang.net",
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
-    "Programming Languages"
+    "Programming Languages",
+    "Debuggers"
   ],
   "contributes": {
     "languages": [
@@ -30,6 +31,195 @@
         "scopeName": "source.amlang",
         "path": "./syntaxes/amlang.tmLanguage.json"
       }
-    ]
+    ],
+    "breakpoints": [
+      {
+        "language": "amlang"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "amlang",
+        "label": "AmLang",
+        "languages": [
+          "amlang"
+        ],
+        "initialConfigurations": [
+          {
+            "type": "amlang",
+            "request": "launch",
+            "name": "Debug AmLang"
+          },
+          {
+            "type": "amlang",
+            "request": "launch",
+            "name": "Debug AmLang tests",
+            "test": true
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "Debug AmLang",
+            "body": {
+              "type": "amlang",
+              "request": "launch",
+              "name": "Debug AmLang"
+            }
+          },
+          {
+            "label": "Debug AmLang tests",
+            "body": {
+              "type": "amlang",
+              "request": "launch",
+              "name": "Debug AmLang tests",
+              "test": true
+            }
+          },
+          {
+            "label": "Debug an AmLang test",
+            "body": {
+              "type": "amlang",
+              "request": "launch",
+              "name": "Debug an AmLang test",
+              "test": true,
+              "testClass": "${1:DemoTest}",
+              "testMethod": "${2:selected}"
+            }
+          }
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "project": {
+                "type": "string",
+                "description": "Folder containing package.yml, relative to the workspace folder or absolute."
+              },
+              "buildTarget": {
+                "type": "string",
+                "description": "AmLang build target ID. Defaults to the AmLang setting, then the host target."
+              },
+              "platform": {
+                "type": "string",
+                "description": "Native platform ID when a V2 target ID differs from its platform."
+              },
+              "compiler": {
+                "type": "string",
+                "description": "Compiler output layout. Choose v2 when amlang.amlcCommand invokes V2.",
+                "enum": [
+                  "v1",
+                  "v2"
+                ],
+                "default": "v1"
+              },
+              "test": {
+                "type": "boolean",
+                "description": "Build, run and then debug the test executable.",
+                "default": false
+              },
+              "testClass": {
+                "type": "string",
+                "description": "V1 runner class selector."
+              },
+              "testMethod": {
+                "type": "string",
+                "description": "V1 runner method selector. Requires testClass."
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Arguments to the app or test executable."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory. Defaults to the package root for apps and test-bin for tests."
+              },
+              "stopAtEntry": {
+                "type": "boolean",
+                "description": "Stop at the native entry point main.",
+                "default": false
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Environment overrides for the debuggee."
+              },
+              "sourceFileMap": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Map paths embedded in debug information to local paths."
+              }
+            }
+          }
+        }
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "amlang",
+        "properties": {
+          "project": {
+            "type": "string",
+            "description": "Folder containing package.yml, relative to the workspace folder or absolute."
+          },
+          "buildTarget": {
+            "type": "string",
+            "description": "AmLang build target ID. Defaults to the AmLang setting, then the host target."
+          },
+          "compiler": {
+            "type": "string",
+            "description": "Compiler output layout.",
+            "enum": [
+              "v1",
+              "v2"
+            ],
+            "default": "v1"
+          }
+        }
+      }
+    ],
+    "configuration": {
+      "title": "AmLang",
+      "properties": {
+        "amlang.amlcCommand": {
+          "type": "string",
+          "description": "Compiler executable and optional arguments, for example java -jar \"/path with spaces/amlc.jar\".",
+          "default": "amlc"
+        },
+        "amlang.defaultBuildTarget": {
+          "type": "string",
+          "description": "Default build target ID. Empty uses linux-x64 or macos-arm.",
+          "default": ""
+        },
+        "amlang.gdbPath": {
+          "type": "string",
+          "description": "GDB executable for Microsoft C/C++ on Linux. Empty uses the adapter default.",
+          "default": ""
+        },
+        "amlang.lldbPath": {
+          "type": "string",
+          "description": "LLDB-MI executable for Microsoft C/C++ on macOS. Empty uses the adapter default.",
+          "default": ""
+        }
+      }
+    }
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onDebug",
+    "onLanguage:amlang",
+    "workspaceContains:package.yml",
+    "onTaskType:amlang"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Building and debugging require a trusted workspace."
+    }
   }
 }
