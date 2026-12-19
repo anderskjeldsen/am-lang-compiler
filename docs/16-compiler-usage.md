@@ -1,4 +1,4 @@
-# Compiler usage (v0.16.0)
+# Compiler usage (v0.19.0)
 
 AmLang compiles `.aml` source to C, then invokes the configured target toolchain through make. The compiler is distributed as native executables and as a JAR requiring Java 21+.
 
@@ -6,7 +6,7 @@ AmLang compiles `.aml` source to C, then invokes the configured target toolchain
 
 ```bash
 amlc <command> <project-path> [options]
-java -jar amlc-0.16.0.jar <command> <project-path> [options]
+java -jar amlc-0.19.0.jar <command> <project-path> [options]
 ```
 
 Only `--help` and `--version` work without a command and project path. Use `.` for the current project. Build target IDs must exist in that project's `package.yml`.
@@ -40,6 +40,7 @@ Only `--help` and `--version` work without a command and project path. Use `.` f
 | `-all` | Include dependency-package tests |
 | `-ll <n>` | Compiler log level |
 | `-to` | Enable allocated-object tracking |
+| `-debug` | Emit AmLang source locations and build with debug information |
 | `-rl`, `-rlarc`, `-rdc` | Runtime, ARC, and generated-code diagnostics |
 | `-reflection` | Reflect every class, as before v0.14.0; prefer per-class `#reflect` |
 | `-ftree-shake` | Prune unreachable classes |
@@ -73,6 +74,22 @@ Not yet measured on m68k, where a memcpy is a libc call with no wide stores, and
 `-fseed-properties` is the alternative that did not pay: constructors seed every slot nothing else assigns, so the allocator need only clear the object header. It is kept with its measurements so the experiment is not repeated, and it carries a known hole — `ClassRef.newInstance`, the native exception throwers and cross-thread object copies allocate without running a constructor, so a property with no initializer is left as heap garbage.
 
 `-fescape-report` is a report-only census of `new` sites whose object provably cannot outlive its function, as groundwork for promoting them into the isolate's arena automatically. See [Allocation scopes](14-allocation-scopes.md) for the arenas themselves.
+
+## Source debug information
+
+Pass `-debug` to `build`, `test`, or `run` with a GCC-compatible target.
+The compiler adds AmLang source locations to generated C and builds with
+`-g -O0`. The Makefile recompiles the objects when you switch build modes.
+
+```bash
+java -jar amlc.jar build . -bt linux-x64 -debug
+gdb builds/linux-x64/bin/app
+```
+
+Set a breakpoint with `break Program.aml:11`, using the source file and line
+you want to inspect.
+
+For F5 debugging on Linux or macOS, install the [AmLang extension for VS Code](../vs-code-extension/README.md).
 
 ## Output paths
 

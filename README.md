@@ -4,16 +4,15 @@ AmLang is a statically typed, object-oriented language that compiles to C and th
 
 [![GitHub Release](https://img.shields.io/github/v/release/anderskjeldsen/am-lang-compiler)](https://github.com/anderskjeldsen/am-lang-compiler/releases)
 
-This repository contains public documentation, examples, installation tools, and compiler releases. This README describes **v0.18.0** (2026-12-13). Start with the [release notes](release-notes/RELEASE_NOTES_v0.18.0.md) and [upgrade steps](#upgrading-to-v0180) if you already use AmLang.
+This repository contains public documentation, examples, installation tools, and compiler releases. This README describes **v0.19.0** (Unreleased). Start with the [release notes](release-notes/RELEASE_NOTES_v0.19.0.md) and [upgrade steps](#upgrading-to-v0190).
 
-## What's new in v0.18.0
+## What's new in v0.19.0
 
-- Interfaces can supply default methods that implementing classes inherit and can override. [Interfaces](docs/08-interfaces.md)
-- Generic functions can branch on `T is X`, `T is exact X` and `T is nullable`. Generic classes can select declarations with `#if T is X`. [Type system](docs/04-type-system.md)
-- Struct literals can take their type from a specialized generic parameter. Shared closure bodies reduce generated C, and a larger v1 worker stack handles deeper call chains.
-- This release fixes wrong results involving null handling, generic variants and struct stores across suspension. It also tightens rules for operator declarations, generic defaults and interface inheritance.
+- **Breaking (#1174).** Comparing different primitive types with `==`, `!=`, `<`, `>`, `<=`, or `>=` requires an explicit `as` conversion. Fitting literals adapt to the other operand's type. [Primitive comparisons](docs/04-type-system.md#comparing-primitive-values)
+- Build with `-debug` to break and step at AmLang source lines in GDB or with the VS Code extension. [Source debugging](docs/16-compiler-usage.md#source-debug-information)
+- Extension overloads account for the call arguments. V2 2.3.0 also fixes generic field initialization, inherited callbacks, and grouped expressions.
 
-**Upgrade `am-lang-core` to 0.18.0 at the same time.** Read the [before-and-after examples](release-notes/RELEASE_NOTES_v0.18.0.md#upgrade-attention) for migration details.
+**Upgrade `am-lang-core` to 0.19.0 at the same time.** See the [before-and-after examples](release-notes/RELEASE_NOTES_v0.19.0.md#upgrade-attention).
 
 ## Installation
 
@@ -36,20 +35,20 @@ The JAR requires **Java 21 or newer**. Native compiler executables do not requir
 
 ### Manual downloads
 
-Download from [GitHub Releases](https://github.com/anderskjeldsen/am-lang-compiler/releases). The release workflow builds these distributions; the assets attached to a release show which builds completed:
+Download from [GitHub Releases](https://github.com/anderskjeldsen/am-lang-compiler/releases). These are the planned v0.19.0 archive names. The release workflow builds these distributions; the assets attached to a release show which builds completed:
 
 | Compiler host | Archive | Launcher/executable |
 |---|---|---|
-| Linux x64 | `amlc-linux-x64-0.18.0.tar.gz` | `amlc-linux` |
-| macOS ARM64 | `amlc-macos-arm64-0.18.0.tar.gz` | `amlc-mac-arm64` |
-| Windows x64 | `amlc-windows-x64-0.18.0.zip` | `amlc-windows.exe` |
-| Any supported Java 21+ host | `amlc-jar-0.18.0.tar.gz` or `.zip` | `amlc.sh`, `amlc.bat`, or `java -jar amlc-0.18.0.jar` |
+| Linux x64 | `amlc-linux-x64-0.19.0.tar.gz` | `amlc-linux` |
+| macOS ARM64 | `amlc-macos-arm64-0.19.0.tar.gz` | `amlc-mac-arm64` |
+| Windows x64 | `amlc-windows-x64-0.19.0.zip` | `amlc-windows.exe` |
+| Any supported Java 21+ host | `amlc-jar-0.19.0.tar.gz` or `.zip` | `amlc.sh`, `amlc.bat`, or `java -jar amlc-0.19.0.jar` |
 
 For example, on Linux x64:
 
 ```bash
-curl -fLO https://github.com/anderskjeldsen/am-lang-compiler/releases/download/v0.18.0/amlc-linux-x64-0.18.0.tar.gz
-tar -xzf amlc-linux-x64-0.18.0.tar.gz
+curl -fLO https://github.com/anderskjeldsen/am-lang-compiler/releases/download/v0.19.0/amlc-linux-x64-0.19.0.tar.gz
+tar -xzf amlc-linux-x64-0.19.0.tar.gz
 chmod +x amlc-linux
 ./amlc-linux --version
 ```
@@ -282,19 +281,19 @@ The [benchmark example](examples/performance_test/ReadMe.md) compares array and 
 
 v0.14.0 focused on allocation cost — arenas, property-slot seeding and borrowed slot reads — on top of v0.13.0's work on generated-code size, exception-call overhead and incremental rebuilds. Measure your application with its intended C compiler, optimization flags, and target hardware.
 
-## Upgrading to v0.18.0
+## Upgrading to v0.19.0
 
-1. Install compiler v0.18.0 or compiler V2 2.2.0.
-2. Update `am-lang-core` to 0.18.0.
-3. Review [Upgrade attention](release-notes/RELEASE_NOTES_v0.18.0.md#upgrade-attention) for operator, generic, interface and Amiga-family path changes.
+1. When published, install compiler v0.19.0 or compiler V2 2.3.0.
+2. Update `am-lang-core` to 0.19.0.
+3. Review [Upgrade attention](release-notes/RELEASE_NOTES_v0.19.0.md#upgrade-attention). Add casts for mixed primitive comparisons and check floating-point literal comparisons for changed results.
 4. Rebuild and run your tests.
 
-For an older installation, follow the [v0.17.0 upgrade steps](release-notes/RELEASE_NOTES_v0.17.0.md#upgrading-to-v0170) first. That release links to the upgrade steps for earlier versions.
+For an older installation, follow the [v0.18.0 upgrade steps](release-notes/RELEASE_NOTES_v0.18.0.md#upgrading-to-v0180) first.
 
 ## Documentation and examples
 
 - [Documentation index](docs/README.md), [getting started](docs/18-getting-started.md), and [compiler usage](docs/16-compiler-usage.md)
 - [Hello world](examples/hello-world/), [loop syntax](examples/loop-keyword-demo/), [file browser](examples/file-browser/), and [unit tests](examples/unit-testing/)
-- [v0.18.0 release notes](release-notes/RELEASE_NOTES_v0.18.0.md), [v0.17.0 release notes](release-notes/RELEASE_NOTES_v0.17.0.md), [v0.16.0 release notes](release-notes/RELEASE_NOTES_v0.16.0.md), [v0.15.0 release notes](release-notes/RELEASE_NOTES_v0.15.0.md), [v0.14.0 release notes](release-notes/RELEASE_NOTES_v0.14.0.md), [v0.13.0 release notes](release-notes/RELEASE_NOTES_v0.13.0.md), and [release history](CHANGELOG.md)
+- [v0.19.0 release notes](release-notes/RELEASE_NOTES_v0.19.0.md), [v0.18.0 release notes](release-notes/RELEASE_NOTES_v0.18.0.md), [v0.17.0 release notes](release-notes/RELEASE_NOTES_v0.17.0.md), [v0.16.0 release notes](release-notes/RELEASE_NOTES_v0.16.0.md), [v0.15.0 release notes](release-notes/RELEASE_NOTES_v0.15.0.md), [v0.14.0 release notes](release-notes/RELEASE_NOTES_v0.14.0.md), [v0.13.0 release notes](release-notes/RELEASE_NOTES_v0.13.0.md), and [release history](CHANGELOG.md)
 
 Libraries include [am-lang-core](https://github.com/anderskjeldsen/am-lang-core), [am-json](https://github.com/anderskjeldsen/am-json), [am-net](https://github.com/anderskjeldsen/am-net), [am-ssl](https://github.com/anderskjeldsen/am-ssl), [am-ui](https://github.com/anderskjeldsen/am-ui), and [am-imaging](https://github.com/anderskjeldsen/am-imaging). Check each library's platform support and compiler compatibility when adding it to a project.

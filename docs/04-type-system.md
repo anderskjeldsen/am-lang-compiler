@@ -62,6 +62,41 @@ var letter: UShort = 'A'
 var digit: UShort = '5'
 ```
 
+## Comparing primitive values
+
+The operators `==`, `!=`, `<`, `>`, `<=`, and `>=` require both
+primitive operands to have the same base type. Convert one side with `as`
+when comparing differently typed values. For equality, a nullable operand
+can be compared with a non-null operand of the same base type. A null value
+compares unequal to a present value.
+
+```amlang
+var three: Int = 3
+var ln: Long? = 3L
+var same = (three as Long) == ln
+var asInt = three == (ln as Int) // Throws NullCastError if ln is null
+var missing = ln == null
+```
+
+A numeric literal can take the other operand's numeric type. For example,
+`ln == 3`, `d == 1` for a `Double`, and `u < 10` for a `UInt` compile.
+A literal outside the target's range is a compile error. For example,
+`u == -1` and `b == 300` for a `Byte` are errors. Conversion to an integer
+requires a whole value. Hex literals must fit as numbers. For example,
+`0xFF` means 255, so `b == 0xFF` fails for a `Byte` and works for a `UByte`.
+Use `b == -1` to test a signed byte for −1.
+
+Floating-point literals take the precision of the other operand, even when
+written with an `F` suffix. With `var f = 3.3F` and `var d = 3.3`, both
+`f == 3.3` and `d == 3.3F` are true. Comparing `f == d` requires a cast.
+
+Members of instantiated generic types use their concrete types. For example,
+comparing the `value: T` fields of a `Box<Int>` and a `Box<Long>` requires
+a conversion. Two values of the same parameter `T` can still be compared.
+
+Comparisons involving enums, object references, type parameters, and
+`Any` follow their existing rules.
+
 ## Object Types
 
 ### `Object`

@@ -18,8 +18,7 @@ is no JavaScript build or dependency installation. The extension retains the
 Requirements:
 
 - VS Code 1.85 or later, on Linux or macOS, with a trusted project workspace.
-- An `amlc` that supports `-debug`, such as the V1 0.19.0 development jar or
-  a V2 compiler with source debug support. The selected target must build a
+- An `amlc` that supports `-debug`, such as V1 0.19.0 or V2 2.3.0. The selected target must build a
   local executable using a GCC-compatible driver.
 - Microsoft C/C++ (`ms-vscode.cpptools`) with Python-enabled GDB on Linux
   or LLDB-MI on macOS, including the Xcode LLDB framework. The extension
