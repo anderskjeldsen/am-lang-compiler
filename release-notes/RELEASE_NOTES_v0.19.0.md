@@ -136,9 +136,9 @@ A failed allocation now reports where it happened: `Out of memory allocating Am.
 - **Test binaries.** An intermittent crash at exit of test and `-to` builds that use threads (about 1 run in 6 of core's own tests) is fixed. (#1208)
 - **Core.** Checked casts distinguish generic interface variants. For example, an object implementing `Gen<Int>` fails a checked cast to `Gen<String>`. Core's mixed primitive comparisons use explicit conversions. An out of memory in a thread's finalizer no longer ends the process in the middle of `main`. On AROS, each thread has its own memory pool. (#1099, #1174, #1484)
 
-## Compiler V2 2.3.0 (follows separately)
+## Compiler V2 2.3.0
 
-V2 2.3.0 is not part of this release. This section describes what is ready for it. V2 applies the same rules as V1 in this release: the primitive comparison and signedness rules, the entry-point selection, defined shifts, the rejected forms above and the exit behaviour. Its debug builds carry AmLang locations through to the generated binary. See the [V2 changelog](https://github.com/anderskjeldsen/am-lang-compiler-code-v2/blob/compiler-next/CHANGELOG.md) for the details.
+V2 2.3.0 was released separately, on 2026-12-28. V2 applies the same rules as V1 in this release: the primitive comparison and signedness rules, the entry-point selection, defined shifts, the rejected forms above and the exit behaviour. Its debug builds carry AmLang locations through to the generated binary.
 
 **Upgrade attention for V2**
 
@@ -153,6 +153,9 @@ V2 2.3.0 is not part of this release. This section describes what is ready for i
 - **Array literal elements are checked against the declared type (#1630, #1642).** `var a: Int[] = [1, "a"]` is an error with V1's message.
 - **Enum values are checked as in V1 (#1660).** A leading zero, a suffix of another type and a value outside the base type are errors. A value written as an expression, such as `1 + 2`, is an error as well; V2 used to take the first number silently. Hex values such as `0xFF` have their right value; they silently became 0.
 - **A local declared `T?` is null-checked at every access (#1651).** After `var f: Node? = find(k)`, reading `f.n` or `f!!.n` on null throws; it used to crash. A `#noThrow` function that accesses such a local is now rejected, also inside `if (f != null)`, as in V1.
+- **Storing null in a local that can't be null throws at the store (#1663).** A loop that walks a chain until null needs a nullable local: write `var v: View? = view`, not `var v = view`, before `while (v != null) { v = v.parentView }`. `p = maybe?.trim()` also throws when `maybe` is null and `p` can't be null.
+- **8 and 16 bit arithmetic wraps before it is stored in a wider type (#1662).** With a `UByte` `ub` of 200 and a `Long` `x`, `x = ub + ub` gives 144; it gave 400.
+- **A local without a type gets the type of the whole expression (#1662).** Code V2 accepted because of a wrong type can now be an error, as in V1: `if` branches that differ in type, or arithmetic that mixes `UInt` and `Int`.
 
 **New in V2**
 
@@ -189,10 +192,13 @@ V2 2.3.0 is not part of this release. This section describes what is ready for i
 - The exit behaviour and the dependency fetch quoting on AmigaOS, MorphOS and AROS were checked by reading the code and on Linux, not yet by a run on each target.
 - V2 reads the YAML that a `package.yml` normally uses. Multi-line plain or quoted scalars, block scalars (`|`, `>`), anchors and a byte-order mark are reported as errors.
 - In V2, a number literal inside a string template in a property initializer, such as `"${010}"`, is not range-checked. (#1643)
-- Indexing a null array, and looping over a null list with `each` in V2, crash instead of throwing. (#1661, #1663)
+- Indexing a null array, and looping over a null list with `each` in V2, crash instead of throwing. (#1661, #1718)
 - In V2, an un-annotated local read from an array member inside a lambda, `() => { var x = la[0]; ... }`, can get too narrow a type, which cuts a `Long`. Declare the type: `var x: Long = la[0]`. (#1698)
 - In V2, `q != v` is true when a nullable object `q` and an `Any` member `v` are both null. (#1700)
 - In V2, some conversions of narrow numbers to `Long?`, and `for` bounds written with `&`, `|` or `^`, give wrong values. (#1705)
+- In V2, some stores of null into a local that can't be null are not checked, and a later use can crash. Examples are a value that comes through a generic call with inferred type arguments, and the result of a user-defined operator. (#1711, #1719)
+- On AmigaOS, output printed by several threads at the same time can be garbled, and can crash the machine in debug and test builds. (#1710)
+- On Amiga, the am-cc bundled with V2 refuses some C that V2 writes and stops with an error: some struct literals with nullable primitive fields, some struct values chosen by a condition and then modified, and integer division by a literal zero.
 - The VS Code extension runs the full V2 test suite in a debug session. Test class and method selection are available with V1.
 
 See the [v0.19.0 changelog](CHANGELOG_v0.19.0.md) for the detailed V1 changes.

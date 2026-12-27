@@ -16,7 +16,7 @@ This repository contains public documentation, examples, installation tools, and
 - When `main` returns, other threads are asked to stop, so a background thread can no longer hang the exit.
 - Extension overloads account for the call arguments.
 
-Compiler V2 2.3.0, with the same language rules, is released separately and follows shortly.
+Compiler V2 2.3.0, with the same language rules, was released separately on 2026-12-28.
 
 **Upgrade `am-lang-core` to 0.19.0 at the same time.** See the [before-and-after examples](release-notes/RELEASE_NOTES_v0.19.0.md#upgrade-attention).
 
