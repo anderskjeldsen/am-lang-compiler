@@ -1,6 +1,6 @@
 # AmLang documentation
 
-The [main README](../README.md) describes the upcoming v0.19.0 compiler. Start with [getting started](18-getting-started.md), [compiler usage](16-compiler-usage.md), and the [v0.19.0 release notes](../release-notes/RELEASE_NOTES_v0.19.0.md).
+The [main README](../README.md) describes the current v0.19.0 compiler. Start with [getting started](18-getting-started.md), [compiler usage](16-compiler-usage.md), and the [v0.19.0 release notes](../release-notes/RELEASE_NOTES_v0.19.0.md).
 
 ## Language reference
 

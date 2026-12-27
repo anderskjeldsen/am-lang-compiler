@@ -4,13 +4,19 @@ AmLang is a statically typed, object-oriented language that compiles to C and th
 
 [![GitHub Release](https://img.shields.io/github/v/release/anderskjeldsen/am-lang-compiler)](https://github.com/anderskjeldsen/am-lang-compiler/releases)
 
-This repository contains public documentation, examples, installation tools, and compiler releases. This README describes **v0.19.0** (Unreleased). Start with the [release notes](release-notes/RELEASE_NOTES_v0.19.0.md) and [upgrade steps](#upgrading-to-v0190).
+This repository contains public documentation, examples, installation tools, and compiler releases. This README describes **v0.19.0** (2026-12-27). Start with the [release notes](release-notes/RELEASE_NOTES_v0.19.0.md) and [upgrade steps](#upgrading-to-v0190).
 
 ## What's new in v0.19.0
 
 - **Breaking (#1174).** Comparing different primitive types with `==`, `!=`, `<`, `>`, `<=`, or `>=` requires an explicit `as` conversion. Fitting literals adapt to the other operand's type. [Primitive comparisons](docs/04-type-system.md#comparing-primitive-values)
 - Build with `-debug` to break and step at AmLang source lines in GDB or with the VS Code extension. [Source debugging](docs/16-compiler-usage.md#source-debug-information)
-- Extension overloads account for the call arguments. V2 2.3.0 also fixes generic field initialization, inherited callbacks, and grouped expressions.
+- **Breaking (#602).** Same-width arithmetic needs matching signedness: cast one side when mixing `Int` and `UInt`.
+- **Breaking (#1439).** A program with several static `main` functions names one with `main:` on the build target.
+- `<<=` and `>>=`, and a defined result for shifts by the type's width or more.
+- When `main` returns, other threads are asked to stop, so a background thread can no longer hang the exit.
+- Extension overloads account for the call arguments.
+
+Compiler V2 2.3.0, with the same language rules, is released separately and follows shortly.
 
 **Upgrade `am-lang-core` to 0.19.0 at the same time.** See the [before-and-after examples](release-notes/RELEASE_NOTES_v0.19.0.md#upgrade-attention).
 
@@ -35,7 +41,7 @@ The JAR requires **Java 21 or newer**. Native compiler executables do not requir
 
 ### Manual downloads
 
-Download from [GitHub Releases](https://github.com/anderskjeldsen/am-lang-compiler/releases). These are the planned v0.19.0 archive names. The release workflow builds these distributions; the assets attached to a release show which builds completed:
+Download from [GitHub Releases](https://github.com/anderskjeldsen/am-lang-compiler/releases). The release workflow builds these distributions; the assets attached to a release show which builds completed:
 
 | Compiler host | Archive | Launcher/executable |
 |---|---|---|
@@ -283,9 +289,9 @@ v0.14.0 focused on allocation cost — arenas, property-slot seeding and borrowe
 
 ## Upgrading to v0.19.0
 
-1. When published, install compiler v0.19.0 or compiler V2 2.3.0.
+1. Install compiler v0.19.0.
 2. Update `am-lang-core` to 0.19.0.
-3. Review [Upgrade attention](release-notes/RELEASE_NOTES_v0.19.0.md#upgrade-attention). Add casts for mixed primitive comparisons and check floating-point literal comparisons for changed results.
+3. Review [Upgrade attention](release-notes/RELEASE_NOTES_v0.19.0.md#upgrade-attention). Add casts for mixed primitive comparisons and same-width signed/unsigned arithmetic, name the entry point if there are several, and check floating-point literal comparisons for changed results.
 4. Rebuild and run your tests.
 
 For an older installation, follow the [v0.18.0 upgrade steps](release-notes/RELEASE_NOTES_v0.18.0.md#upgrading-to-v0180) first.
