@@ -158,6 +158,15 @@ fun validateAge(age: Int): Bool {
 }
 ```
 
+
+### Extension overloads
+
+When several extension overloads accept the receiver and arguments, an exact
+match on the supplied types wins. If no overload matches exactly, the call is
+ambiguous. Use an explicit conversion such as `(number as Int).pick()` to
+choose an overload.
+
+
 ## Return Types
 
 ### Basic Return Types
@@ -351,6 +360,8 @@ var defaultRect = RectangleFactory.createDefault()  // Default creation
 ## Suspend Functions
 
 ### Asynchronous Functions
+
+Structs cannot declare suspend functions. A suspend function may use a struct and call its ordinary methods.
 
 ```amlang
 class AsyncService {
@@ -652,6 +663,10 @@ lambda), and compiler errors in it point at that file. This holds when the lambd
 passed to a function of another class, such as `list.filter((w) => ...)`.
 
 ### What a lambda can see
+
+A lambda inside an instance method can call `base.f(...)`. It calls the
+parent implementation on the captured `this`, including in nested lambdas.
+A struct has no base class, so its methods and their lambdas cannot use `base`.
 
 A lambda reads the locals and parameters around it (it captures them),
 and, in an instance method, init block or field initializer, the members of the

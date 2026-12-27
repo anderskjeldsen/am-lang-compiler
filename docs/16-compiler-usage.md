@@ -40,7 +40,7 @@ Only `--help` and `--version` work without a command and project path. Use `.` f
 | `-all` | Include dependency-package tests |
 | `-ll <n>` | Compiler log level |
 | `-to` | Enable allocated-object tracking |
-| `-debug` | Emit AmLang source locations and build with debug information |
+| `-debug` | Build with AmLang source locations for GDB (see [Source debugging](#source-debugging-v0190)) |
 | `-rl`, `-rlarc`, `-rdc` | Runtime, ARC, and generated-code diagnostics |
 | `-reflection` | Reflect every class, as before v0.14.0; prefer per-class `#reflect` |
 | `-ftree-shake` | Prune unreachable classes |
@@ -153,6 +153,28 @@ Use `gccRemoveOptions` and `linkerRemoveFlags` on a platform to subtract inherit
 
 Root-package `compilerFlags: [singleThreaded]` selects the runtime's single-threaded ARC configuration. It must be consistent across all objects. Since v0.16.0 the makefile rebuilds every object when the compile flags or compiler commands change; a build folder made by an older compiler needs its object folder cleared once.
 
+### Source debugging (v0.19.0)
+
+Pass `-debug` to `build`, `test`, or `run` with a GCC-compatible target. The compiler adds AmLang source locations to the generated C and builds with `-g -O0`. The Makefile recompiles the objects when you switch build modes.
+
+```bash
+amlc build . -bt linux-x64 -debug
+gdb builds/linux-x64/bin/app
+```
+
+Set a breakpoint with `break Program.aml:11`, using the source file and line you want to inspect.
+
+### Application entry point
+
+When the application and its dependencies declare multiple static entry points, choose one on the build target. Each target can choose a different entry point. Without `-bt`, the compiler checks each declared target's selection and names the target if its selection is missing or invalid.
+
+```yaml
+buildTargets:
+  - id: linux-x64
+    platform: linux-x64
+    main: App.Main.main
+```
+
 ### Required stack
 
 A build target can state how much stack its program needs:
@@ -166,4 +188,4 @@ buildTargets:
 
 Before anything else runs, the program compares this with its actual stack. If the stack is smaller, it prints the size needed and exits with status 20. On AmigaOS the user sets the stack with the Shell's `Stack` command or in the icon, and the program does not change it. The check does nothing on platforms outside the Amiga family. The compiler cannot work out the number, so measure it.
 
-See the [README](../README.md#project-and-build-configuration) for configuration examples and the [release notes](../release-notes/RELEASE_NOTES_v0.16.0.md) for migration requirements.
+See the [README](../README.md#project-and-build-configuration) for configuration examples and the [release notes](../release-notes/RELEASE_NOTES_v0.19.0.md) for migration requirements.

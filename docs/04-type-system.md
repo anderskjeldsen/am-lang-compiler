@@ -286,6 +286,17 @@ var numbers: Int[] = new Int[10]
 var names: String[] = ["Alice", "Bob", "Charlie"]
 ```
 
+Reading `values[i]` has the declared element type. For example, indexing
+`String[]` gives `String`, and indexing `String?[]` gives `String?`. Populate
+reference slots before reading them through a non-null element type.
+An unwritten slot in a sized object array initially contains null. A non-null
+argument, assignment, return, cast, member access or template interpolation
+checks the value and throws a catchable exception. A null comparison, `is`
+or `??` can inspect the slot without requiring a non-null value.
+
+An array literal or `new T[n]` reports the runtime out-of-memory error if
+the array allocation fails.
+
 ### Array literals
 
 An array literal `[a, b, c]` holds any expressions: constants, locals,
@@ -331,6 +342,11 @@ var str: String = obj as String
 ```
 
 ### Type Checking
+
+A type test returns `false` when safe access reaches a null receiver.
+For example, `"${parent?.child is Child}"` includes `false` when
+`parent` is null.
+
 ```amlang
 if (obj is String) {
     // obj is automatically cast to String in this block

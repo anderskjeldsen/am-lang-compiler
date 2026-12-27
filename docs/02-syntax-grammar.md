@@ -28,11 +28,12 @@ class        // Reserved keyword
 ### Whitespace
 - Whitespace (spaces, tabs, newlines) is generally ignored except for line termination
 - Indentation is not significant (unlike Python)
-- Multiple statements can be on the same line if separated by appropriate delimiters
+- Statements sit on their own lines; the only same-line exception is a postfix `++`/`--` step followed by `;` (see Line Termination)
 
 ### Line Termination
-- Statements are generally terminated by newlines
-- Semicolons are optional but can be used to separate statements on the same line
+- Statements are terminated by newlines — put each statement on its own line
+- `;` is **not** a statement separator (#1319): writing `var a = 1; var b = 2` or a trailing `var a = 1;` is a compile error ("`;` is not a statement separator: put each statement on its own line") in both compilers
+- The one exception (#1191): a same-line postfix `++`/`--` step statement may be followed by `;` when another statement follows on the same line — `i++; l++` — and not otherwise (`i++;` at line end is an error)
 - Block statements use braces `{}` to group multiple statements
 
 ## Literals
@@ -45,6 +46,12 @@ var path = "C:\\Users\\Example"
 var multiline = "This is a long string that " +
                 "spans multiple lines"
 ```
+
+Double-quoted strings recognize `\0` (NUL), `\a`, `\b`, `\e`, `\f`, `\n`, `\r`, `\t`, `\v`,
+`\x` followed by hexadecimal digits, `\u` followed by four hexadecimal digits, and
+`\U` followed by eight hexadecimal digits. Use `\\`, `\'`, `\?`, `\"`, and `\$`
+for literal punctuation. A NUL counts as one character, including in the middle of a
+string. An unknown escape is a compile error that lists the valid escapes.
 
 #### String Interpolation
 Am Lang supports string interpolation for embedding expressions within string literals:
@@ -119,6 +126,7 @@ Character literals use single quotes and create UShort values:
 ```amlang
 var letter: UShort = 'A'
 var newline: UShort = '\n'
+var accented: UShort = '\u00E9' // 233
 ```
 
 ### Integer Literals
@@ -164,6 +172,19 @@ var nullable: Int? = null
 ## Operators
 
 ### Arithmetic Operators
+
+Arithmetic and bitwise operators require an explicit `as` conversion
+for opposite signedness at the same integer width, such as `Int + UInt`
+or `Byte & UByte`. A numeric literal can take the other operand's type
+when its value fits. With different widths, the wider operand determines
+the result type. This also applies to `+=`, `-=`, `*=`, `/=`, `%=`, `&=`,
+`|=` and `^=`. Shift counts for `<<`, `>>`, `<<=` and `>>=` may have
+either signedness. The width is the left operand's width. A count at or
+above that width, or a negative count, gives zero for a left shift and for
+an unsigned right shift. A signed right shift gives zero for a nonnegative
+operand and `-1` for a negative operand. An out-of-range count known at compile time
+produces a warning, including integer arithmetic and named constants.
+
 ```amlang
 +   // Addition
 -   // Subtraction
@@ -294,9 +315,15 @@ Before 0.17.0, `&&` and `||` nested to the right (`a && b || c` was `a && (b || 
 &=  // Bitwise AND and assign (since v0.15.0)
 |=  // Bitwise OR and assign
 ^=  // Bitwise XOR and assign (since v0.15.0)
+<<= // Shift left and assign
+>>= // Shift right and assign
 ```
 
-The right side is a whole expression: `x += a + b` adds `a + b`. A compound assignment works on locals, properties, statics, array elements and nullable primitives (`Int?`: a null value throws a null-reference exception). On a class with an operator function, `v *= 3` means `v = v * 3`. `%`, `&`, `|`, `^` and their assignment forms are for integer types; on `Float` / `Double` they are a compile error.
+Assignments are statements. Use separate statements to update a value before
+reading it in a condition, argument, return value or initializer. For example,
+write `b = 0` followed by `a = 0` to set both variables.
+
+The right side is a whole expression: `x += a + b` adds `a + b`. A compound assignment works on locals, properties, statics, array elements and nullable primitives (`Int?`: a null value throws a null-reference exception). On a class with an operator function, `v *= 3` means `v = v * 3`. `%`, `&`, `|`, `^`, their assignment forms, and shift assignments are for integer types; on `Float` / `Double` they are a compile error.
 
 ### Member Access
 ```amlang

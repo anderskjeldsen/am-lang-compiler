@@ -94,6 +94,15 @@ namespace HelloWorld {
 }
 ```
 
+An application entry point must be static. The compiler considers matching
+`main` declarations in the application and its dependencies. A single
+static candidate is selected automatically. If several qualify, set `main`
+on the build target to the fully qualified name of one of them. Interface declarations and
+instance methods are never candidates. If there is no static candidate and
+the application itself declares an instance method with an entry signature,
+the compiler reports `X.main() must be static` at that method. An application
+may omit `main` entirely.
+
 This example demonstrates:
 - Namespace declaration for code organization
 - Class definition
